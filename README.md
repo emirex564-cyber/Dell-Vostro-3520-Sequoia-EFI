@@ -1,0 +1,1 @@
+# Dell-Vostro-3520-Sequoia-EFI
