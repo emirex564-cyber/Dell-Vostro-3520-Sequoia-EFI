@@ -1,0 +1,53 @@
+diff --git a/Info.plist b/Info.plist
+index c374234..56f26ee 100644
+--- a/Info.plist
++++ b/Info.plist
+@@ -27,9 +27,9 @@
+             <key>IOProviderClass</key>
+             <string>IOUSBHostDevice</string>
+             <key>idProduct</key>
+-            <integer>13656</integer>
++            <integer>51241</integer>
+             <key>idVendor</key>
+-            <integer>5075</integer>
++            <integer>3034</integer>
+             <key>IOProbeScore</key>
+             <integer>90000</integer>
+         </dict>
+diff --git a/RealtekBluetoothFirmware.hpp b/RealtekBluetoothFirmware.hpp
+index 8f07288..de9163a 100644
+--- a/RealtekBluetoothFirmware.hpp
++++ b/RealtekBluetoothFirmware.hpp
+@@ -72,8 +72,8 @@ public:
+      */
+     enum
+     {
+-        kRealtekVendorID           = 0x13D3,
+-        kRealtekProductID          = 0x3558,
++        kRealtekVendorID           = 0x0BDA,
++        kRealtekProductID          = 0xC829,
+ 
+         kRealtekLmpSubver8821      = 0x8821, /* RTL_ROM_LMP_8821A */
+         kRealtekHciRev8821C        = 0x000C,
+diff --git a/build.sh b/build.sh
+index a89c248..a226bc4 100755
+--- a/build.sh
++++ b/build.sh
+@@ -19,7 +19,7 @@ echo "==> Compiling RealtekBluetoothFirmware.cpp (SDK ${SDK_VERSION})..."
+ clang++ \
+     -arch x86_64 \
+     -mkernel \
+-    -mmacosx-version-min="${SDK_VERSION}" \
++    -mmacosx-version-min=15.0 \
+     -O2 \
+     -DKERNEL \
+     -DAPPLE \
+@@ -42,7 +42,7 @@ echo "==> Linking kext binary..."
+ clang++ \
+     -arch x86_64 \
+     -mkernel \
+-    -mmacosx-version-min="${SDK_VERSION}" \
++    -mmacosx-version-min=15.0 \
+     -Xlinker -kext \
+     -nostdlib \
+     -lkmodc++ \
