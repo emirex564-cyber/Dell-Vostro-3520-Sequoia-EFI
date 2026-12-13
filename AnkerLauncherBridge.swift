@@ -100,7 +100,8 @@ enum AnkerLauncherBridge {
 
     static func installedExecutable(paths: AppPaths) -> URL? {
         let fm = FileManager.default
-        let usersRoot = paths.bottle.appendingPathComponent("drive_c/users", isDirectory: true)
+        let drive = paths.bottle.appendingPathComponent("drive_c", isDirectory: true)
+        let usersRoot = drive.appendingPathComponent("users", isDirectory: true)
         guard let users = try? fm.contentsOfDirectory(
             at: usersRoot,
             includingPropertiesForKeys: [.isDirectoryKey, .isSymbolicLinkKey],
@@ -108,35 +109,52 @@ enum AnkerLauncherBridge {
         ) else { return nil }
 
         for user in users {
-            let local = user.appendingPathComponent("AppData/Local", isDirectory: true)
+            let appData = user.appendingPathComponent("AppData", isDirectory: true)
+            let local = appData.appendingPathComponent("Local", isDirectory: true)
             let roots = [
                 local.appendingPathComponent("AnkerLauncher", isDirectory: true),
-                local.appendingPathComponent("Programs/AnkerLauncher", isDirectory: true),
-                local.appendingPathComponent("Programs/Anker Launcher", isDirectory: true)
+                local.appendingPathComponent("Anker Launcher", isDirectory: true),
+                local.appendingPathComponent("Programs", isDirectory: true).appendingPathComponent("AnkerLauncher", isDirectory: true),
+                local.appendingPathComponent("Programs", isDirectory: true).appendingPathComponent("Anker Launcher", isDirectory: true)
             ]
-            for root in roots where fm.fileExists(atPath: root.path) {
-                if let enumerator = fm.enumerator(
-                    at: root,
-                    includingPropertiesForKeys: [.isRegularFileKey, .isSymbolicLinkKey],
-                    options: [.skipsHiddenFiles]
-                ) {
-                    for case let file as URL in enumerator {
-                        if file.pathComponents.count - root.pathComponents.count > 5 {
-                            enumerator.skipDescendants()
-                            continue
-                        }
-                        let name = file.deletingPathExtension().lastPathComponent.lowercased()
-                        guard file.pathExtension.lowercased() == "exe",
-                              name.contains("anker"),
-                              !name.contains("update"),
-                              !name.contains("uninstall"),
-                              !name.contains("setup"),
-                              let metadata = try? file.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey]),
-                              metadata.isRegularFile == true,
-                              metadata.isSymbolicLink != true else { continue }
-                        return file.standardizedFileURL
-                    }
+            for root in roots {
+                if let executable = findLauncherExecutable(in: root, depth: 0) {
+                    return executable
                 }
+            }
+        }
+        return nil
+    }
+
+    private static func findLauncherExecutable(in directory: URL, depth: Int) -> URL? {
+        guard depth <= 5 else { return nil }
+        let fm = FileManager.default
+        guard let children = try? fm.contentsOfDirectory(
+            at: directory,
+            includingPropertiesForKeys: [.isDirectoryKey, .isRegularFileKey, .isSymbolicLinkKey],
+            options: [.skipsHiddenFiles]
+        ) else { return nil }
+
+        for child in children {
+            guard let metadata = try? child.resourceValues(forKeys: [.isDirectoryKey, .isRegularFileKey, .isSymbolicLinkKey]),
+                  metadata.isSymbolicLink != true else { continue }
+            let name = child.deletingPathExtension().lastPathComponent.lowercased()
+            if child.pathExtension.lowercased() == "exe",
+               name.contains("anker"),
+               !name.contains("update"),
+               !name.contains("uninstall"),
+               !name.contains("setup"),
+               metadata.isRegularFile == true {
+                return child.standardizedFileURL
+            }
+        }
+
+        for child in children {
+            guard let metadata = try? child.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey]),
+                  metadata.isDirectory == true,
+                  metadata.isSymbolicLink != true else { continue }
+            if let found = findLauncherExecutable(in: child, depth: depth + 1) {
+                return found
             }
         }
         return nil
