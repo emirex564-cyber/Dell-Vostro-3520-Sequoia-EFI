@@ -16,7 +16,7 @@ enum AnkerLauncherBridge {
 
     static func release(from html: String) throws -> AnkerLauncherRelease {
         guard let link = captures(
-            #"href\\s*=\\s*["'](https://ankergames\\.net/api/v1/launcher-files/v([0-9][0-9A-Za-z._-]*)/AnkerLauncher-win-Setup\\.exe)["']"#,
+            #"href\s*=\s*["'](https://ankergames\.net/api/v1/launcher-files/v([0-9][0-9A-Za-z._-]*)/AnkerLauncher-win-Setup\.exe)["']"#,
             in: html
         ), link.count > 2,
         let url = URL(string: link[1]),
@@ -81,7 +81,7 @@ enum AnkerLauncherBridge {
             throw HelperError.message("The AnkerGames installer SHA-256 did not match the official page. It was not run.")
         }
 
-        let installer = paths.support.appendingPathComponent("Installers/AnkerLauncher-\\(release.version)-Setup.exe")
+        let installer = paths.support.appendingPathComponent("Installers/AnkerLauncher-\(release.version)-Setup.exe")
         try FileManager.default.createDirectory(at: installer.deletingLastPathComponent(), withIntermediateDirectories: true)
         if FileManager.default.fileExists(atPath: installer.path) {
             try FileManager.default.removeItem(at: installer)
@@ -95,7 +95,7 @@ enum AnkerLauncherBridge {
         guard result.status == 0 else {
             throw HelperError.message("Wine could not start the official AnkerGames installer. Check the Wine prefix and try again.")
         }
-        return "Official Anker Launcher \\(release.version) was verified and its installer was opened in Wine. Finish the installer, then choose Launch."
+        return "Official Anker Launcher \(release.version) was verified and its installer was opened in Wine. Finish the installer, then choose Launch."
     }
 
     static func installedExecutable(paths: AppPaths) -> URL? {
