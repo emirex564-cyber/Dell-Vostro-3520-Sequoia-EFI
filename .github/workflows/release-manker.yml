@@ -1,11 +1,10 @@
 name: Publish Manker Intel Release
 
 on:
-  workflow_dispatch:
-  push:
+  workflow_run:
+    workflows: ["Manker Wine Intel - macOS Sequoia"]
+    types: [completed]
     branches: [main]
-    paths:
-      - '.github/workflows/release-manker.yml'
 
 permissions:
   actions: read
@@ -17,13 +16,14 @@ concurrency:
 
 jobs:
   release:
+    if: github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
-      BUILD_RUN: '49106776310'
-      BUILD_SHA: '59be680c57cc29c14f483fc79dabda71d3ae8520'
-      RELEASE_TAG: 'manker-wine-intel-v2.3'
+      BUILD_RUN: ${{ github.event.workflow_run.id }}
+      BUILD_SHA: ${{ github.event.workflow_run.head_sha }}
+      RELEASE_TAG: 'manker-wine-intel-v2.4'
     steps:
       - name: Download verified Intel build
         shell: bash
@@ -33,15 +33,16 @@ jobs:
           test "$(gh run view "$BUILD_RUN" --json headSha --jq .headSha)" = "$BUILD_SHA"
           gh run download "$BUILD_RUN" --name Manker-macOS-Sequoia-Intel-Wine --dir dist
           cd dist
-          test -f Manker-2.3-macOS-Sequoia-Intel-Wine.zip
-          test -f Manker-2.3-macOS-Sequoia-Intel-Wine.zip.sha256
-          sha256sum -c Manker-2.3-macOS-Sequoia-Intel-Wine.zip.sha256
+          test -f Manker-2.4-macOS-Sequoia-Intel-Wine.zip
+          test -f Manker-2.4-macOS-Sequoia-Intel-Wine.zip.sha256
+          sha256sum -c Manker-2.4-macOS-Sequoia-Intel-Wine.zip.sha256
+          unzip -Z1 Manker-2.4-macOS-Sequoia-Intel-Wine.zip | grep -qx 'Manker.app/Contents/Resources/games.json'
       - name: Publish release with ZIP and checksum
         shell: bash
         run: |
           set -euo pipefail
           if gh release view "$RELEASE_TAG" --json isDraft --jq .isDraft 2>/dev/null | grep -qx true; then
-            gh release upload "$RELEASE_TAG" dist/Manker-2.3-macOS-Sequoia-Intel-Wine.zip dist/Manker-2.3-macOS-Sequoia-Intel-Wine.zip.sha256 --clobber
+            gh release upload "$RELEASE_TAG" dist/Manker-2.4-macOS-Sequoia-Intel-Wine.zip dist/Manker-2.4-macOS-Sequoia-Intel-Wine.zip.sha256 --clobber
             gh release edit "$RELEASE_TAG" --draft=false --prerelease=true
             gh release view "$RELEASE_TAG" --json url,isDraft,isPrerelease,assets
             exit 0
@@ -58,7 +59,9 @@ jobs:
           ### Features
           - Native Intel x86_64 build; no Rosetta 2 required.
           - Free standalone Wine runtime support; CrossOver is not required.
-          - Manker game library, Steam integration, game imports and WineD3D rendering.
+          - Searchable AnkerGames catalogue (1,428 titles), installed-game library, Steam integration, imports and WineD3D rendering.
+          - Catalogue entries open their AnkerGames game pages; game files are not bundled.
+          - Catalogue metadata is sourced from [Duke25-a/ankergames-json](https://github.com/Duke25-a/ankergames-json).
           - Built and unit-tested on a macOS 15 Intel GitHub Actions runner.
           
           ### Installation
@@ -74,9 +77,9 @@ jobs:
           Based on [Manker by ltomo2](https://github.com/ltomo2/Manker---AnkerGames-for-Mac). Independent Intel/Wine adaptation; not affiliated with CodeWeavers or Valve.
           NOTES
           gh release create "$RELEASE_TAG" \
-            dist/Manker-2.3-macOS-Sequoia-Intel-Wine.zip \
-            dist/Manker-2.3-macOS-Sequoia-Intel-Wine.zip.sha256 \
+            dist/Manker-2.4-macOS-Sequoia-Intel-Wine.zip \
+            dist/Manker-2.4-macOS-Sequoia-Intel-Wine.zip.sha256 \
             --target "$BUILD_SHA" \
-            --title "Manker Wine Intel v2.3 — Don't pay for CrossOver!" \
+            --title "Manker Wine Intel v2.4 — AnkerGames catalogue" \
             --notes-file release-notes.md --prerelease
           gh release view "$RELEASE_TAG" --json url,isDraft,isPrerelease,assets
