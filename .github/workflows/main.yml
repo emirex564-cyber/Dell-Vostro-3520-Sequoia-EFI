@@ -174,7 +174,7 @@ jobs:
                   check(RuntimeEnvironment.installations(home:home,systemApps:apps).isEmpty,"No Wine on clean fixture")
                   let app=WineInstall(app:apps.appendingPathComponent("Wine Stable.app"));try put(app.wine);try put(app.bottleTool)
                   check(RuntimeEnvironment.installations(home:home,systemApps:apps).first?.name=="Wine Stable","Find Wine Stable")
-                  let target=RuntimeEnvironment.bottleRoot(home:home).appendingPathComponent("Manker")
+                  let target=RuntimeEnvironment.bottleRoot(home:home).appendingPathComponent("Manker",isDirectory:true)
                   let runner=SetupRunner(created:target)
                   let created=try RuntimeEnvironment.createBottle("Manker",using:app,home:home,runner:runner)
                   check(created.appendingPathComponent("drive_c/Games").exists,"New prefix has Games")
@@ -184,7 +184,9 @@ jobs:
                   check(runner.calls.count==1,"No overwrite")
                   try RuntimeEnvironment.save(.init(wineAppPath:app.app.path,bottleName:"Manker",setupCompleted:true),home:home)
                   let selected=RuntimeEnvironment.resolve(home:home,systemApps:apps)
-                  check(selected.wine==app.wine && selected.bottle==target,"Saved selection resolves")
+                  check(selected.wine.standardizedFileURL.path==app.wine.standardizedFileURL.path,"Saved Wine executable resolves")
+                  check(selected.bottle.standardizedFileURL.path==target.standardizedFileURL.path,"Saved prefix resolves")
+                  check(selected.bottle==created,"Created and resolved directory URLs agree")
                   check(RuntimeEnvironment.selection(home:home)?.setupCompleted==true,"Setup persists")
                   check(!RuntimeEnvironment.validBottleName("../escape"),"Invalid prefix name rejected")
                   let service=WineService(paths:selected,runner:runner);_ = try service.command(["--cx-app","tasklist.exe","--","/FO","CSV","/NH"])
@@ -193,6 +195,9 @@ jobs:
               }
           }
           '''
+          # Directory URLs must not change identity just because the prefix now exists.
+          replace('EnvironmentSetup.swift','let target=bottleRoot(home:home).appendingPathComponent(name)','let target=bottleRoot(home:home).appendingPathComponent(name,isDirectory:true)')
+          replace('EnvironmentSetup.swift','bottle:root.appendingPathComponent(name),','bottle:root.appendingPathComponent(name,isDirectory:true),')
           for name,content in changes.items():
               (root/name).write_text(content,encoding='utf-8')
               print('Patched',name)
