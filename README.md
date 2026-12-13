@@ -134,11 +134,11 @@ Back up your working EFI and important data. Test the new configuration from a U
 
 ### Don't pay for CrossOver!
 
-**Manker Wine Intel v2.3**
+**Manker Wine Intel v2.5**
 
 Play compatible Windows games on your Dell Vostro 3520 Hackintosh using a free Wine-based compatibility layer.
 
-[![Download Manker](https://img.shields.io/badge/Download-Manker_Wine_Intel-2EA44F?style=for-the-badge&logo=github)](https://github.com/emirex564-cyber/Dell-Vostro-3520-Sequoia-EFI/releases/tag/manker-wine-intel-v2.3)
+[![Download Manker](https://img.shields.io/badge/Download-Manker_Wine_Intel-2EA44F?style=for-the-badge&logo=github)](https://github.com/emirex564-cyber/Dell-Vostro-3520-Sequoia-EFI/releases/tag/manker-wine-intel-v2.5)
 
 </div>
 
@@ -150,11 +150,16 @@ Play compatible Windows games on your Dell Vostro 3520 Hackintosh using a free W
 | Paid CrossOver requirement | None |
 | Rosetta 2 requirement | None |
 | Game library and Steam integration | ✅ |
+| Official Anker Launcher companion in Wine (experimental) | ✅ |
 | GitHub Actions build and automated tests | ✅ |
 
 Install a compatible Intel macOS Wine distribution (such as Wine Staging) from [macOS Wine builds](https://github.com/Gcenx/macOS_Wine_builds/releases). Download Manker from Releases, extract the ZIP, move the app to Applications, and configure a Wine prefix.
 
 Manker is an experimental port of [ltomo2's Manker](https://github.com/ltomo2/Manker---AnkerGames-for-Mac). Wine is installed separately. Actual gameplay and GPU performance depend on the system and the individual game; they have not been independently verified. Games are not included. The app is ad-hoc signed, not Apple-notarized.
+
+The **AnkerGames launcher** panel downloads only the official Windows Anker Launcher installer from ankergames.net, verifies its SHA-256 against the official page, and attempts to run it in the selected Wine prefix. AnkerGames officially supports Windows and Linux, not macOS, so this Wine route is experimental. The official launcher performs its own eight-character device-code sign-in; Manker never asks for or stores your password, cookies or device token. Set the official launcher's game folder to `C:\\Games` inside the Manker prefix. After a game finishes downloading and extracting in the official app, use **Refresh library** in Manker. Manker does not reproduce AnkerGames' private download API.
+
+**Graphics note:** WhateverXe is the macOS-side Intel iGPU acceleration layer; it is not a Wine DirectX renderer. Manker leaves the EFI and macOS graphics kexts untouched and uses WineD3D as its conservative Windows-game translation backend. The Intel preset starts at 1280×720 / 60 FPS; individual games may ignore or override launch-time quality settings. WhateverXe and its matching macOS Graphics package must already be installed and working before launching games.
 
 ## Components and credits
 

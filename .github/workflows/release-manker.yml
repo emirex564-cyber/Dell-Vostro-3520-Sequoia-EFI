@@ -23,7 +23,7 @@ jobs:
       GH_REPO: ${{ github.repository }}
       BUILD_RUN: ${{ github.event.workflow_run.id }}
       BUILD_SHA: ${{ github.event.workflow_run.head_sha }}
-      RELEASE_TAG: 'manker-wine-intel-v2.4'
+      RELEASE_TAG: 'manker-wine-intel-v2.5'
     steps:
       - name: Download verified Intel build
         shell: bash
@@ -33,16 +33,16 @@ jobs:
           test "$(gh run view "$BUILD_RUN" --json headSha --jq .headSha)" = "$BUILD_SHA"
           gh run download "$BUILD_RUN" --name Manker-macOS-Sequoia-Intel-Wine --dir dist
           cd dist
-          test -f Manker-2.4-macOS-Sequoia-Intel-Wine.zip
-          test -f Manker-2.4-macOS-Sequoia-Intel-Wine.zip.sha256
-          sha256sum -c Manker-2.4-macOS-Sequoia-Intel-Wine.zip.sha256
-          unzip -Z1 Manker-2.4-macOS-Sequoia-Intel-Wine.zip | grep -qx 'Manker.app/Contents/Resources/games.json'
+          test -f Manker-2.5-macOS-Sequoia-Intel-Wine.zip
+          test -f Manker-2.5-macOS-Sequoia-Intel-Wine.zip.sha256
+          sha256sum -c Manker-2.5-macOS-Sequoia-Intel-Wine.zip.sha256
+          unzip -Z1 Manker-2.5-macOS-Sequoia-Intel-Wine.zip | grep -qx 'Manker.app/Contents/Resources/games.json'
       - name: Publish release with ZIP and checksum
         shell: bash
         run: |
           set -euo pipefail
           if gh release view "$RELEASE_TAG" --json isDraft --jq .isDraft 2>/dev/null | grep -qx true; then
-            gh release upload "$RELEASE_TAG" dist/Manker-2.4-macOS-Sequoia-Intel-Wine.zip dist/Manker-2.4-macOS-Sequoia-Intel-Wine.zip.sha256 --clobber
+            gh release upload "$RELEASE_TAG" dist/Manker-2.5-macOS-Sequoia-Intel-Wine.zip dist/Manker-2.5-macOS-Sequoia-Intel-Wine.zip.sha256 --clobber
             gh release edit "$RELEASE_TAG" --draft=false --prerelease=true
             gh release view "$RELEASE_TAG" --json url,isDraft,isPrerelease,assets
             exit 0
@@ -60,7 +60,10 @@ jobs:
           - Native Intel x86_64 build; no Rosetta 2 required.
           - Free standalone Wine runtime support; CrossOver is not required.
           - Searchable AnkerGames catalogue (1,428 titles), installed-game library, Steam integration, imports and WineD3D rendering.
-          - Catalogue entries open their AnkerGames game pages; game files are not bundled.
+          - Catalogue entries open AnkerGames game pages; game files are not bundled.
+          - Optional official Anker Launcher Windows companion: installer SHA-256 is checked against the official page, then the app is attempted in Wine. The official launcher itself handles account sign-in, downloads, resume, hash verification and extraction.
+          - AnkerGames officially supports Windows and Linux only; running its Windows build through Wine on macOS is experimental and not guaranteed.
+          - Manker does not reimplement AnkerGames' private download service or store account credentials.
           - Catalogue metadata is sourced from [Duke25-a/ankergames-json](https://github.com/Duke25-a/ankergames-json).
           - Built and unit-tested on a macOS 15 Intel GitHub Actions runner.
           
@@ -77,9 +80,9 @@ jobs:
           Based on [Manker by ltomo2](https://github.com/ltomo2/Manker---AnkerGames-for-Mac). Independent Intel/Wine adaptation; not affiliated with CodeWeavers or Valve.
           NOTES
           gh release create "$RELEASE_TAG" \
-            dist/Manker-2.4-macOS-Sequoia-Intel-Wine.zip \
-            dist/Manker-2.4-macOS-Sequoia-Intel-Wine.zip.sha256 \
+            dist/Manker-2.5-macOS-Sequoia-Intel-Wine.zip \
+            dist/Manker-2.5-macOS-Sequoia-Intel-Wine.zip.sha256 \
             --target "$BUILD_SHA" \
-            --title "Manker Wine Intel v2.4 — AnkerGames catalogue" \
+            --title "Manker Wine Intel v2.5 — AnkerGames catalogue" \
             --notes-file release-notes.md --prerelease
           gh release view "$RELEASE_TAG" --json url,isDraft,isPrerelease,assets

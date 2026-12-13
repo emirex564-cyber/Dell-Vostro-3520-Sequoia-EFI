@@ -24,6 +24,12 @@ jobs:
           path: source
           persist-credentials: false
 
+      - name: Checkout Manker integration overlays
+        uses: actions/checkout@v4
+        with:
+          path: port
+          persist-credentials: false
+
       - name: Download and validate AnkerGames catalogue
         shell: bash
         run: |
@@ -67,6 +73,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          cp port/AnkerLauncherBridge.swift source/AnkerLauncherBridge.swift
+          cp port/AnkerLauncherUI.swift source/AnkerLauncherUI.swift
+          cp port/AnkerLauncherBridgeTests.swift source/AnkerLauncherBridgeTests.swift
+          test -s source/AnkerLauncherBridge.swift
+          test -s source/AnkerLauncherUI.swift
+          test -s source/AnkerLauncherBridgeTests.swift
           python3 - source <<'PY'
           from pathlib import Path
           import sys
@@ -87,10 +99,13 @@ jobs:
           replace('build.sh','-target arm64-apple-macos14.0','-target x86_64-apple-macos15.0')
           replace('Info.plist','<key>LSMinimumSystemVersion</key>\n\t<string>14.0</string>','<key>LSMinimumSystemVersion</key>\n\t<string>15.0</string>')
           replace('Info.plist','local.ankergames.helper','local.manker.wine.intel')
-          replace('Info.plist','<key>CFBundleShortVersionString</key>\n\t<string>2.3</string>','<key>CFBundleShortVersionString</key>\n\t<string>2.4</string>')
-          replace('Info.plist','<key>CFBundleVersion</key>\n\t<string>23</string>','<key>CFBundleVersion</key>\n\t<string>24</string>')
+          replace('Info.plist','<key>CFBundleShortVersionString</key>\n\t<string>2.3</string>','<key>CFBundleShortVersionString</key>\n\t<string>2.5</string>')
+          replace('Info.plist','<key>CFBundleVersion</key>\n\t<string>23</string>','<key>CFBundleVersion</key>\n\t<string>25</string>')
           replace('Info.plist','<key>CFBundleDisplayName</key>\n\t<string>Manker</string>','<key>CFBundleDisplayName</key>\n\t<string>Manker Wine</string>')
           replace('package-release.sh','-macOS-Apple-Silicon.zip','-macOS-Sequoia-Intel-Wine.zip')
+          replace('build.sh','"$source_root/LibraryStore.swift" "$source_root/SetupStore.swift"','"$source_root/LibraryStore.swift" "$source_root/AnkerLauncherBridge.swift" "$source_root/AnkerLauncherUI.swift" "$source_root/SetupStore.swift"')
+          replace('test.sh','"$source_root/MicrophoneAccess.swift")','"$source_root/MicrophoneAccess.swift" "$source_root/AnkerLauncherBridge.swift")')
+          replace('test.sh','"$check_root/setup"\n','"$check_root/setup"\n\nxcrun swiftc -parse-as-library "${common[@]}" "$source_root/AnkerLauncherBridgeTests.swift" -o "$check_root/anker-launcher" -framework AVFoundation -framework AppKit\n"$check_root/anker-launcher"\n')
           # Keep the existing library UI and data model, but isolate Wine prefixes and preferences.
           for name in ('EnvironmentSetup.swift','SetupStore.swift','SetupTests.swift','LibraryStore.swift'):
               allreplace(name,'CrossOverInstall','WineInstall')
@@ -167,7 +182,12 @@ jobs:
           replace('LibraryApp.swift','CrossOver.app/Contents/SharedSupport/CrossOver/bin/wine','Wine Stable.app/Contents/Resources/wine/bin/wine')
           replace('LibraryApp.swift','Start by installing CrossOver from CodeWeavers.','Install WineHQ for macOS first.')
           replace('LibraryUI.swift','CrossOver’s DirectX choices','WineD3D settings')
-          replace('LibraryUI.swift','Text("2.3")','Text("2.4")')
+          replace('LibraryUI.swift','Text("2.3")','Text("2.5")')
+          replace('LibraryUI.swift','Text("Manker 2.3")','Text("Manker 2.5")')
+          replace('LibraryUI.swift','struct Sidebar:View {\n    @ObservedObject var store:LibraryStore','struct Sidebar:View {\n    @ObservedObject var store:LibraryStore\n    @State private var showAnkerLauncher=false')
+          replace('LibraryUI.swift','struct LibraryView:View {\n    @ObservedObject var store:LibraryStore\n    @FocusState private var searchFocused:Bool','struct LibraryView:View {\n    @ObservedObject var store:LibraryStore\n    @FocusState private var searchFocused:Bool\n    @State private var showAnkerLauncher=false')
+          replace('LibraryUI.swift','.sheet(isPresented:$store.connectionOpen){ConnectionSetupView(store:store)}','.sheet(isPresented:$store.connectionOpen){ConnectionSetupView(store:store)}\n        .sheet(isPresented:$showAnkerLauncher){AnkerLauncherSetupView(store:store)}')
+          replace('LibraryUI.swift','        Button{NSWorkspace.shared.open(store.paths.games)}label:{Label("Games folder",systemImage:"folder").font(.system(size:12))}.buttonStyle(QuietButton())','        Button{NSWorkspace.shared.open(store.paths.games)}label:{Label("Games folder",systemImage:"folder").font(.system(size:12))}.buttonStyle(QuietButton())\n        Button{showAnkerLauncher=true}label:{Label("AnkerGames launcher",systemImage:"gamecontroller").font(.system(size:12))}.buttonStyle(QuietButton()).sheet(isPresented:$showAnkerLauncher){AnkerLauncherSetupView(store:store)}')
           replace('LibraryUI.swift','Windowed and fullscreen modes remember separate choices. Recommended uses this game’s profile; CrossOver Auto uses CodeWeavers’ database.','WineD3D is the default Wine renderer. CrossOver-only backends are not available in this edition.')
           replace('LibraryUI.swift','ForEach(Graphics.allCases,id:\\.self){Text($0.rawValue).tag($0)}','ForEach([Graphics.recommended,.wine],id:\\.self){Text($0.rawValue).tag($0)}')
           replace('LibraryUI.swift','Link("CrossOver graphics guide",destination:URL(string:"https://support.codeweavers.com/en_US/advanced-settings-in-crossover-mac")!)','Link("WineHQ macOS guide",destination:URL(string:"https://wiki.winehq.org/MacOS")!)')
@@ -266,6 +286,7 @@ jobs:
           replace('LibraryUI.swift','    var empty:some View{','''    var catalogGrid:some View{VStack(alignment:.leading,spacing:14){HStack{Text("ANKERGAMES CATALOG").font(.system(size:9,weight:.semibold)).tracking(1.9).foregroundStyle(Theme.muted);Spacer();Link("Open full catalogue",destination:URL(string:"https://ankergames.net/games-list")!).font(.system(size:10,weight:.medium)).foregroundStyle(Theme.mint)};LazyVGrid(columns:[GridItem(.adaptive(minimum:215,maximum:340),spacing:17)],spacing:14){ForEach(store.visibleCatalog){game in Link(destination:game.destination!){HStack(spacing:12){Image(systemName:"gamecontroller.fill").font(.system(size:15)).foregroundStyle(Theme.mint).frame(width:38,height:38).background(Theme.raised,in:RoundedRectangle(cornerRadius:10));VStack(alignment:.leading,spacing:5){Text(game.title).font(.system(size:12,weight:.semibold)).foregroundStyle(Theme.text).lineLimit(2).multilineTextAlignment(.leading);Text("ANKERGAMES · OPEN GAME PAGE").font(.system(size:8,weight:.semibold)).tracking(0.7).foregroundStyle(Theme.muted)};Spacer(minLength:0);Image(systemName:"arrow.up.right").font(.system(size:10)).foregroundStyle(Theme.muted)}.padding(14).frame(maxWidth:.infinity,minHeight:82,alignment:.leading).background(Theme.panel,in:RoundedRectangle(cornerRadius:14)).overlay(RoundedRectangle(cornerRadius:14).stroke(Theme.line,lineWidth:1))}.buttonStyle(.plain)}}}}
               var catalogEmpty:some View{VStack(spacing:15){Image(systemName:store.search.isEmpty ? "books.vertical":"magnifyingglass").font(.system(size:40,weight:.ultraLight)).foregroundStyle(Theme.mint);Text(store.search.isEmpty ? "Catalogue unavailable":"No games found").font(.system(size:23,weight:.medium));Text(store.search.isEmpty ? "The bundled AnkerGames catalogue could not be loaded.":"Try a different title or clear the search.").font(.system(size:12)).foregroundStyle(Theme.muted);Button("Back to library"){store.search="";store.filter="Library"}.buttonStyle(MintButton(secondary:true))}.frame(maxWidth:.infinity).padding(.vertical,90)}
               var empty:some View{''')
+          replace('LibraryUI.swift','Spacer();Link("Open full catalogue",destination:URL(string:"https://ankergames.net/games-list")!)','Spacer();Button("Open official launcher"){showAnkerLauncher=true}.buttonStyle(QuietButton());Link("Open full catalogue",destination:URL(string:"https://ankergames.net/games-list")!)')
           for name,content in changes.items():
               (root/name).write_text(content,encoding='utf-8')
               print('Patched',name)
