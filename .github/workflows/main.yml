@@ -102,7 +102,7 @@ jobs:
           replace('package-release.sh','-macOS-Apple-Silicon.zip','-macOS-Sequoia-Intel-Wine.zip')
           replace('build.sh','"$source_root/LibraryStore.swift" "$source_root/SetupStore.swift"','"$source_root/LibraryStore.swift" "$source_root/AnkerLauncherBridge.swift" "$source_root/AnkerLauncherUI.swift" "$source_root/SetupStore.swift"')
           replace('test.sh','"$source_root/MicrophoneAccess.swift")','"$source_root/MicrophoneAccess.swift" "$source_root/AnkerLauncherBridge.swift")')
-          replace('test.sh','"$check_root/setup"\n','"$check_root/setup"\n\nxcrun swiftc -parse-as-library "\${common[@]}" "$source_root/AnkerLauncherBridgeTests.swift" -o "$check_root/anker-launcher" -framework AVFoundation -framework AppKit\n"$check_root/anker-launcher"\n')
+          replace('test.sh','"$check_root/setup"\n','"$check_root/setup"\n\nxcrun swiftc -parse-as-library "${common[@]}" "$source_root/AnkerLauncherBridgeTests.swift" -o "$check_root/anker-launcher" -framework AVFoundation -framework AppKit\n"$check_root/anker-launcher"\n')
           # Keep the existing library UI and data model, but isolate Wine prefixes and preferences.
           for name in ('EnvironmentSetup.swift','SetupStore.swift','SetupTests.swift','LibraryStore.swift'):
               allreplace(name,'CrossOverInstall','WineInstall')
