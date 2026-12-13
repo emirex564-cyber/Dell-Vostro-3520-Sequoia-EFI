@@ -24,6 +24,34 @@ jobs:
           path: source
           persist-credentials: false
 
+      - name: Download and validate AnkerGames catalogue
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 --silent --show-error https://raw.githubusercontent.com/Duke25-a/ankergames-json/main/games.json -o source/games.json
+          python3 - source/games.json <<'PY'
+          import json, sys
+          from pathlib import Path
+          from urllib.parse import urlparse
+
+          payload = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          games = payload.get("games")
+          if not isinstance(games, list) or not games:
+              raise SystemExit("AnkerGames catalogue is empty or malformed.")
+          if payload.get("total") != len(games):
+              raise SystemExit("AnkerGames catalogue count mismatch.")
+          seen = set()
+          for game in games:
+              title, url = game.get("title"), game.get("url")
+              parsed = urlparse(url or "")
+              if not isinstance(title, str) or not title.strip() or parsed.scheme != "https" or parsed.netloc != "ankergames.net" or not parsed.path.startswith("/game/"):
+                  raise SystemExit("Invalid AnkerGames catalogue entry.")
+              if url in seen:
+                  raise SystemExit("Duplicate AnkerGames catalogue URL.")
+              seen.add(url)
+          print(f"Validated {len(games)} AnkerGames entries.")
+          PY
+
       - name: Verify Intel runner and SDK
         shell: bash
         run: |
@@ -59,6 +87,8 @@ jobs:
           replace('build.sh','-target arm64-apple-macos14.0','-target x86_64-apple-macos15.0')
           replace('Info.plist','<key>LSMinimumSystemVersion</key>\n\t<string>14.0</string>','<key>LSMinimumSystemVersion</key>\n\t<string>15.0</string>')
           replace('Info.plist','local.ankergames.helper','local.manker.wine.intel')
+          replace('Info.plist','<key>CFBundleShortVersionString</key>\n\t<string>2.3</string>','<key>CFBundleShortVersionString</key>\n\t<string>2.4</string>')
+          replace('Info.plist','<key>CFBundleVersion</key>\n\t<string>23</string>','<key>CFBundleVersion</key>\n\t<string>24</string>')
           replace('Info.plist','<key>CFBundleDisplayName</key>\n\t<string>Manker</string>','<key>CFBundleDisplayName</key>\n\t<string>Manker Wine</string>')
           replace('package-release.sh','-macOS-Apple-Silicon.zip','-macOS-Sequoia-Intel-Wine.zip')
           # Keep the existing library UI and data model, but isolate Wine prefixes and preferences.
@@ -137,6 +167,7 @@ jobs:
           replace('LibraryApp.swift','CrossOver.app/Contents/SharedSupport/CrossOver/bin/wine','Wine Stable.app/Contents/Resources/wine/bin/wine')
           replace('LibraryApp.swift','Start by installing CrossOver from CodeWeavers.','Install WineHQ for macOS first.')
           replace('LibraryUI.swift','CrossOver’s DirectX choices','WineD3D settings')
+          replace('LibraryUI.swift','Text("2.3")','Text("2.4")')
           replace('LibraryUI.swift','Windowed and fullscreen modes remember separate choices. Recommended uses this game’s profile; CrossOver Auto uses CodeWeavers’ database.','WineD3D is the default Wine renderer. CrossOver-only backends are not available in this edition.')
           replace('LibraryUI.swift','ForEach(Graphics.allCases,id:\\.self){Text($0.rawValue).tag($0)}','ForEach([Graphics.recommended,.wine],id:\\.self){Text($0.rawValue).tag($0)}')
           replace('LibraryUI.swift','Link("CrossOver graphics guide",destination:URL(string:"https://support.codeweavers.com/en_US/advanced-settings-in-crossover-mac")!)','Link("WineHQ macOS guide",destination:URL(string:"https://wiki.winehq.org/MacOS")!)')
@@ -198,6 +229,43 @@ jobs:
           # Directory URLs must not change identity just because the prefix now exists.
           replace('EnvironmentSetup.swift','let target=bottleRoot(home:home).appendingPathComponent(name)','let target=bottleRoot(home:home).appendingPathComponent(name,isDirectory:true)')
           replace('EnvironmentSetup.swift','bottle:root.appendingPathComponent(name),','bottle:root.appendingPathComponent(name,isDirectory:true),')
+          # Add a browse-only catalogue without mixing uninstalled entries into launchable games.
+          catalog_types = '''struct CatalogGame:Decodable,Identifiable,Sendable {
+              let title:String
+              let url:String
+              var id:String{url}
+              var destination:URL? {
+                  guard let value=URL(string:url),value.scheme=="https",value.host=="ankergames.net" else{return nil}
+                  return value
+              }
+          }
+          private struct CatalogPayload:Decodable {let games:[CatalogGame]}
+          '''
+          replace('LibraryStore.swift','@MainActor final class LibraryStore:ObservableObject {',catalog_types+'@MainActor final class LibraryStore:ObservableObject {')
+          replace('LibraryStore.swift','    @Published var games:[Game]=[]','    @Published var games:[Game]=[]\n    @Published var catalogGames:[CatalogGame]=[]')
+          replace('LibraryStore.swift','    init(paths:AppPaths = .live){self.paths=paths;','''    var visibleCatalog:[CatalogGame] {
+                  guard filter=="Game Catalog" else{return []}
+                  if search.isEmpty{return catalogGames}
+                  return catalogGames.filter{$0.title.localizedCaseInsensitiveContains(search)}
+              }
+              init(paths:AppPaths = .live){self.paths=paths;''')
+          replace('LibraryStore.swift','load();lastDownloadScan=data.lastArchiveScan ?? .distantPast','load();loadCatalog();lastDownloadScan=data.lastArchiveScan ?? .distantPast')
+          replace('LibraryStore.swift','    func load()','''    func loadCatalog(){
+                  guard let file=Bundle.main.url(forResource:"games",withExtension:"json"),
+                        let bytes=try? Data(contentsOf:file),
+                        let payload=try? JSONDecoder().decode(CatalogPayload.self,from:bytes) else {catalogGames=[];return}
+                  catalogGames=payload.games.filter{$0.destination != nil}
+              }
+              func load()''')
+          replace('LibraryUI.swift','        nav("Recently played","clock",count:nil)','        nav("Recently played","clock",count:nil)\n        nav("Game Catalog","books.vertical",count:store.catalogGames.count)')
+          replace('LibraryUI.swift','if store.visible.isEmpty{empty}else{if let g=store.selected,store.visible.contains(where:{$0.id==g.id}){Hero(game:g,store:store)};grid}','if store.filter=="Game Catalog"{if store.visibleCatalog.isEmpty{catalogEmpty}else{catalogGrid}}else if store.visible.isEmpty{empty}else{if let g=store.selected,store.visible.contains(where:{$0.id==g.id}){Hero(game:g,store:store)};grid}')
+          replace('LibraryUI.swift',r'.onChange(of:store.visible.map(\.id)){_,ids in if !ids.contains(store.selectedID ?? ""){store.selectedID=ids.first}}',r'.onChange(of:store.visible.map(\.id)){_,ids in if store.filter != "Game Catalog" && !ids.contains(store.selectedID ?? ""){store.selectedID=ids.first}}')
+          replace('LibraryUI.swift','Text(store.filter=="Library" ? "Make time to play.":store.filter)','Text(store.filter=="Library" ? "Make time to play.":store.filter=="Game Catalog" ? "Find your next game.":store.filter)')
+          replace('LibraryUI.swift','Text(store.filter=="Library" ? "Your games. Thoughtfully set up. Ready when you are.":"A little less searching. A little more playing.")','Text(store.filter=="Library" ? "Your games. Thoughtfully set up. Ready when you are.":store.filter=="Game Catalog" ? "Browse the latest AnkerGames catalogue and open game pages.":"A little less searching. A little more playing.")')
+          replace('LibraryUI.swift',r'Text("\(store.visible.count) \(store.visible.count==1 ? "GAME":"GAMES")")',r'Text("\(store.filter=="Game Catalog" ? store.visibleCatalog.count:store.visible.count) \(store.filter=="Game Catalog" ? (store.visibleCatalog.count==1 ? "GAME":"GAMES"):(store.visible.count==1 ? "GAME":"GAMES"))")')
+          replace('LibraryUI.swift','    var empty:some View{','''    var catalogGrid:some View{VStack(alignment:.leading,spacing:14){HStack{Text("ANKERGAMES CATALOG").font(.system(size:9,weight:.semibold)).tracking(1.9).foregroundStyle(Theme.muted);Spacer();Link("Open full catalogue",destination:URL(string:"https://ankergames.net/games-list")!).font(.system(size:10,weight:.medium)).foregroundStyle(Theme.mint)};LazyVGrid(columns:[GridItem(.adaptive(minimum:215,maximum:340),spacing:17)],spacing:14){ForEach(store.visibleCatalog){game in Link(destination:game.destination!){HStack(spacing:12){Image(systemName:"gamecontroller.fill").font(.system(size:15)).foregroundStyle(Theme.mint).frame(width:38,height:38).background(Theme.raised,in:RoundedRectangle(cornerRadius:10));VStack(alignment:.leading,spacing:5){Text(game.title).font(.system(size:12,weight:.semibold)).foregroundStyle(Theme.text).lineLimit(2).multilineTextAlignment(.leading);Text("ANKERGAMES · OPEN GAME PAGE").font(.system(size:8,weight:.semibold)).tracking(0.7).foregroundStyle(Theme.muted)};Spacer(minLength:0);Image(systemName:"arrow.up.right").font(.system(size:10)).foregroundStyle(Theme.muted)}.padding(14).frame(maxWidth:.infinity,minHeight:82,alignment:.leading).background(Theme.panel,in:RoundedRectangle(cornerRadius:14)).overlay(RoundedRectangle(cornerRadius:14).stroke(Theme.line,lineWidth:1))}.buttonStyle(.plain)}}}
+              var catalogEmpty:some View{VStack(spacing:15){Image(systemName:store.search.isEmpty ? "books.vertical":"magnifyingglass").font(.system(size:40,weight:.ultraLight)).foregroundStyle(Theme.mint);Text(store.search.isEmpty ? "Catalogue unavailable":"No games found").font(.system(size:23,weight:.medium));Text(store.search.isEmpty ? "The bundled AnkerGames catalogue could not be loaded.":"Try a different title or clear the search.").font(.system(size:12)).foregroundStyle(Theme.muted);Button("Back to library"){store.search="";store.filter="Library"}.buttonStyle(MintButton(secondary:true))}.frame(maxWidth:.infinity).padding(.vertical,90)}
+              var empty:some View{''')
           for name,content in changes.items():
               (root/name).write_text(content,encoding='utf-8')
               print('Patched',name)
@@ -216,6 +284,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/manker-build" "$GITHUB_WORKSPACE/dist"
           APP="$RUNNER_TEMP/manker-build/Manker.app"
           /bin/zsh source/build.sh "$APP"
+          install -m 0644 source/games.json "$APP/Contents/Resources/games.json"
+          /usr/bin/codesign --force --sign - "$APP"
           test "$(xcrun lipo -archs "$APP/Contents/MacOS/Manker")" = x86_64
           test "$(/usr/libexec/PlistBuddy -c 'Print LSMinimumSystemVersion' "$APP/Contents/Info.plist")" = 15.0
           /usr/bin/codesign --verify --deep --strict "$APP"
