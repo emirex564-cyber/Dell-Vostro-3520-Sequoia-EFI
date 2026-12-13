@@ -39,6 +39,9 @@ struct AnkerLauncherSetupView: View {
                         .buttonStyle(MintButton()).disabled(!canUseWine)
                     Button("Launch Anker Launcher") { launch() }
                         .buttonStyle(MintButton(secondary: true)).disabled(!canUseWine || !isInstalled)
+                    Button("Check again") {
+                        status = isInstalled ? "Official Anker Launcher is installed in this Wine prefix." : "Installer not detected yet. Finish its setup window, then check again."
+                    }.buttonStyle(QuietButton()).disabled(working)
                 }
                 if !store.runtimeReady {
                     Text("First complete Connection setup and create/select a 64-bit Wine prefix.")
