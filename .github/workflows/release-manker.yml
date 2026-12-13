@@ -1,0 +1,79 @@
+name: Prepare Manker Intel Release
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/release-manker.yml'
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: manker-intel-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      BUILD_RUN: '49106776310'
+      BUILD_SHA: '59be680c57cc29c14f483fc79dabda71d3ae8520'
+      RELEASE_TAG: 'manker-wine-intel-v2.3'
+    steps:
+      - name: Download verified Intel build
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(gh run view "$BUILD_RUN" --json conclusion --jq .conclusion)" = success
+          test "$(gh run view "$BUILD_RUN" --json headSha --jq .headSha)" = "$BUILD_SHA"
+          gh run download "$BUILD_RUN" --name Manker-macOS-Sequoia-Intel-Wine --dir dist
+          cd dist
+          test -f Manker-2.3-macOS-Sequoia-Intel-Wine.zip
+          test -f Manker-2.3-macOS-Sequoia-Intel-Wine.zip.sha256
+          sha256sum -c Manker-2.3-macOS-Sequoia-Intel-Wine.zip.sha256
+      - name: Prepare draft release with ZIP and checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view "$RELEASE_TAG" --json isDraft --jq .isDraft 2>/dev/null | grep -qx true; then
+            gh release upload "$RELEASE_TAG" dist/Manker-2.3-macOS-Sequoia-Intel-Wine.zip dist/Manker-2.3-macOS-Sequoia-Intel-Wine.zip.sha256 --clobber
+            exit 0
+          fi
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            echo "Release already exists; not modifying a published release."
+            exit 0
+          fi
+          cat > release-notes.md <<'NOTES'
+          ## Don't pay for CrossOver!
+          
+          Play compatible Windows games on your Dell Vostro 3520 Hackintosh running macOS Sequoia 15 — with a free Wine-based compatibility layer and no paid CrossOver subscription.
+          
+          ### Features
+          - Native Intel x86_64 build; no Rosetta 2 required.
+          - Free standalone Wine runtime support; CrossOver is not required.
+          - Manker game library, Steam integration, game imports and WineD3D rendering.
+          - Built and unit-tested on a macOS 15 Intel GitHub Actions runner.
+          
+          ### Installation
+          1. Install a compatible Intel macOS Wine distribution from [macOS Wine builds](https://github.com/Gcenx/macOS_Wine_builds/releases).
+          2. Download the Manker ZIP from Assets, extract it and move Manker.app to Applications.
+          3. Open Manker, select Wine and create a game prefix. Install Steam if needed.
+          
+          Wine is separate and is not bundled. The app is ad-hoc signed and not notarized. Use the normal macOS security approval flow only if you trust the build.
+          
+          ### Compatibility
+          Experimental port. Actual gameplay, GPU acceleration and Dell Vostro 3520 Hackintosh compatibility have not been verified. Game support varies; some games, graphics APIs and anti-cheat systems may not work. Games are not included and must be obtained legally.
+          
+          Based on [Manker by ltomo2](https://github.com/ltomo2/Manker---AnkerGames-for-Mac). Independent Intel/Wine adaptation; not affiliated with CodeWeavers or Valve.
+          NOTES
+          gh release create "$RELEASE_TAG" \
+            dist/Manker-2.3-macOS-Sequoia-Intel-Wine.zip \
+            dist/Manker-2.3-macOS-Sequoia-Intel-Wine.zip.sha256 \
+            --target "$BUILD_SHA" \
+            --title "Manker Wine Intel v2.3 — Don't pay for CrossOver!" \
+            --notes-file release-notes.md --draft --prerelease
