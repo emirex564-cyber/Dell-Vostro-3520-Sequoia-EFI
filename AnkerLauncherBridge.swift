@@ -12,7 +12,7 @@ struct AnkerLauncherRelease: Sendable {
 /// Game downloads and account authentication remain inside AnkerGames' own launcher.
 enum AnkerLauncherBridge {
     static let pageURL = URL(string: "https://ankergames.net/launcher")!
-    static let signInURL = URL(string: "https://ankergames.net/login")!
+    static let signInURL = URL(string: "https://ankergames.net/link-device")!
 
     static func release(from html: String) throws -> AnkerLauncherRelease {
         guard let link = captures(
