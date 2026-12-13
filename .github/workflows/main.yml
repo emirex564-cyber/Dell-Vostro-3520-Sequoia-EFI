@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - '.github/workflows/build-intel-wine.yml'
+      - '.github/workflows/main.yml'
 
 permissions:
   contents: read
@@ -94,3 +94,138 @@ jobs:
                   p.environment=e''')
           replace('LibraryCore.swift','    func run(_ executable:URL,_ args:[String],log:URL?=nil)throws->CommandResult {', '''    static func wineInvocation(_ args:[String])throws->(prefix:String,arguments:[String]) {
                   guard args.count>=4,args[0]=="--manker-prefix",let i=args.firstIndex(of:"--cx-app"),i>=2,i+1<args.count else{throw HelperError.message("Invalid Wine launch arguments.")}
+                  let prefix=args[1],options=Array(args[2..<i]);var tail=Array(args[(i+1)...])
+                  if tail.count>1,tail[1]=="--"{tail.remove(at:1)}
+                  if options.contains("--no-wait") {
+                      var start=["start","/b"]
+                      if let d=options.firstIndex(of:"--workdir"),d+1<options.count{start += ["/d",options[d+1]]}
+                      tail=start+tail
+                  }
+                  return (prefix,tail)
+              }
+              func run(_ executable:URL,_ args:[String],log:URL?=nil)throws->CommandResult {''')
+          replace('LibraryCore.swift','''        let pipe=Pipe();p.standardOutput=pipe;p.standardError=pipe
+                  try p.run();let data=pipe.fileHandleForReading.readDataToEndOfFile();p.waitUntilExit()''','''        let capture=FileManager.default.temporaryDirectory.appendingPathComponent("manker-wine-"+UUID().uuidString)
+                  guard FileManager.default.createFile(atPath:capture.path,contents:nil) else{throw HelperError.message("Could not create a temporary command log.")}
+                  defer{try? FileManager.default.removeItem(at:capture)}
+                  let handle=try FileHandle(forWritingTo:capture);defer{try? handle.close()}
+                  p.standardOutput=handle;p.standardError=handle
+                  try p.run();p.waitUntilExit();let data=try Data(contentsOf:capture)''')
+          replace('LibraryCore.swift','["--bottle",paths.bottleName]+args','["--manker-prefix",paths.bottle.path]+args')
+          replace('LibraryCore.swift','["--env","CX_GRAPHICS_BACKEND="+Profiles.backend(g,s),"--no-wait","--workdir"','["--no-wait","--workdir"')
+          s=get('LibraryCore.swift');a=s.index('    static func backend(_ g:Game,_ s:GameSettings)->String {');b=s.index('    static func flags(_ g:Game,_ s:GameSettings)->[String] {',a)
+          changes['LibraryCore.swift']=s[:a]+'''    static func backend(_ g:Game,_ s:GameSettings)->String {"wined3d"}
+              static func reason(_ g:Game)->String {
+                  if g.engine == .godot{return "Godot uses its own renderer. Try Compatibility if Vulkan is unavailable."}
+                  return "Native Intel Wine uses its default WineD3D renderer. Specialized graphics profiles are not used. Game compatibility and performance are not verified."
+              }
+          '''+s[b:]
+          replace('LibraryCore.swift','CrossOver Auto','Wine Auto')
+          replace('LibraryCore.swift','Open CrossOver’s Task Manager to inspect it.','Use Wine taskmgr.exe in this prefix to inspect it.')
+          allreplace('LibraryCore.swift','CrossOver','Wine')
+          allreplace('SetupStore.swift','locateCrossOver','locateWine')
+          replace('SetupStore.swift','Start by installing CrossOver from CodeWeavers.','Install WineHQ for macOS first (Wine Stable.app).')
+          replace('SetupStore.swift','Choose the CrossOver or CrossOver Preview app you installed from CodeWeavers.','Choose the Wine Stable, Wine Devel or Wine Staging app you installed.')
+          replace('SetupStore.swift','Launch CrossOver once to complete activation, then retry.','Check the Wine installation and prefix, then retry.')
+          allreplace('SetupStore.swift','CrossOver','Wine')
+          allreplace('SetupUI.swift','locateCrossOver','locateWine')
+          replace('SetupUI.swift','Regular CrossOver and Preview are supported.','Wine Stable, Devel and Staging are supported.')
+          replace('SetupUI.swift','https://www.codeweavers.com/crossover/download','https://github.com/Gcenx/macOS_Wine_builds/releases')
+          replace('SetupUI.swift','CrossOver is sold separately. Its official download and trial or purchase activation are completed with CodeWeavers.','WineHQ is free and installed separately. Download its Intel macOS package and move Wine Stable.app to Applications. No activation is needed.')
+          allreplace('SetupUI.swift','CrossOver','Wine')
+          allreplace('LibraryStore.swift','CrossOver','Wine') if 'CrossOver' in get('LibraryStore.swift') else None
+          replace('LibraryApp.swift','CrossOver.app/Contents/SharedSupport/CrossOver/bin/wine','Wine Stable.app/Contents/Resources/wine/bin/wine')
+          replace('LibraryApp.swift','Start by installing CrossOver from CodeWeavers.','Install WineHQ for macOS first.')
+          replace('LibraryUI.swift','CrossOver’s DirectX choices','WineD3D settings')
+          replace('LibraryUI.swift','Windowed and fullscreen modes remember separate choices. Recommended uses this game’s profile; CrossOver Auto uses CodeWeavers’ database.','WineD3D is the default Wine renderer. CrossOver-only backends are not available in this edition.')
+          replace('LibraryUI.swift','ForEach(Graphics.allCases,id:\\.self){Text($0.rawValue).tag($0)}','ForEach([Graphics.recommended,.wine],id:\\.self){Text($0.rawValue).tag($0)}')
+          replace('LibraryUI.swift','Link("CrossOver graphics guide",destination:URL(string:"https://support.codeweavers.com/en_US/advanced-settings-in-crossover-mac")!)','Link("WineHQ macOS guide",destination:URL(string:"https://wiki.winehq.org/MacOS")!)')
+          replace('QualityPresets.swift','        if memoryGB<16{return .low}','        if chip.localizedCaseInsensitiveContains("Intel"){return .low}\n        if memoryGB<16{return .low}')
+          replace('CoreTests.swift','check(Profiles.backend(g,s)=="dxmt","Ghost windowed recommendation")','check(Profiles.backend(g,s)=="wined3d","Wine windowed recommendation")')
+          replace('CoreTests.swift','check(Profiles.backend(g,s)=="d3dmetal","Ghost fullscreen recommendation")','check(Profiles.backend(g,s)=="wined3d","Wine fullscreen recommendation")')
+          replace('CoreTests.swift','        let plan=try LaunchBuilder.make(g,s,paths)','''        let plan=try LaunchBuilder.make(g,s,paths)
+                  let invocation=try NativeRunner.wineInvocation(["--manker-prefix",paths.bottle.path]+plan.arguments)
+                  check(invocation.prefix==paths.bottle.path,"Wine uses the isolated prefix")
+                  check(invocation.arguments.prefix(3)==["start","/b","/d"],"Detached Wine launch sets the working directory")
+                  check(!invocation.arguments.contains("--cx-app") && !invocation.arguments.contains("--no-wait"),"CrossOver flags never reach Wine")
+                  let query=try NativeRunner.wineInvocation(["--manker-prefix",paths.bottle.path,"--cx-app","tasklist.exe","--","/FO","CSV","/NH"])
+                  check(query.arguments==["tasklist.exe","/FO","CSV","/NH"],"Wine receives native process query arguments")''')
+          replace('WatchFolderTests.swift','Data("\\"WineArch\\" = \\"win64\\"".utf8).write(to:paths.bottle.appendingPathComponent("cxbottle.conf"))','Data("#arch=win64".utf8).write(to:paths.bottle.appendingPathComponent("system.reg"))')
+          changes['SetupTests.swift']='''import Foundation
+          final class SetupRunner:CommandRunning,@unchecked Sendable {
+              var calls:[[String]]=[];var created:URL?
+              init(created:URL?=nil){self.created=created}
+              func run(_ executable:URL,_ args:[String],log:URL?)throws->CommandResult{
+                  calls.append(args)
+                  if let created,args.contains("wineboot"){
+                      try FileManager.default.createDirectory(at:created.appendingPathComponent("drive_c"),withIntermediateDirectories:true)
+                      try Data("#arch=win64".utf8).write(to:created.appendingPathComponent("system.reg"))
+                  }
+                  return .init(status:0,output:"")
+              }
+          }
+          @main struct SetupTests {
+              static func main() async throws {
+                  let fm=FileManager.default,root=URL(fileURLWithPath:"/private/tmp/manker-wine-tests-"+UUID().uuidString)
+                  try fm.createDirectory(at:root,withIntermediateDirectories:true);defer{try? fm.removeItem(at:root)}
+                  func check(_ x:Bool,_ label:String){precondition(x,label)}
+                  func put(_ u:URL,_ text:String="fixture")throws{try fm.createDirectory(at:u.deletingLastPathComponent(),withIntermediateDirectories:true);try Data(text.utf8).write(to:u)}
+                  let apps=root.appendingPathComponent("Applications"),home=root.appendingPathComponent("home")
+                  check(RuntimeEnvironment.installations(home:home,systemApps:apps).isEmpty,"No Wine on clean fixture")
+                  let app=WineInstall(app:apps.appendingPathComponent("Wine Stable.app"));try put(app.wine);try put(app.bottleTool)
+                  check(RuntimeEnvironment.installations(home:home,systemApps:apps).first?.name=="Wine Stable","Find Wine Stable")
+                  let target=RuntimeEnvironment.bottleRoot(home:home).appendingPathComponent("Manker")
+                  let runner=SetupRunner(created:target)
+                  let created=try RuntimeEnvironment.createBottle("Manker",using:app,home:home,runner:runner)
+                  check(created.appendingPathComponent("drive_c/Games").exists,"New prefix has Games")
+                  check(RuntimeEnvironment.is64BitBottle(created),"64-bit Wine prefix")
+                  check(runner.calls[0]==["--manker-prefix",target.path,"--cx-app","wineboot","--","-u"],"Use Wine boot")
+                  do{_ = try RuntimeEnvironment.createBottle("Manker",using:app,home:home,runner:runner);fatalError("Overwrote prefix")}catch{}
+                  check(runner.calls.count==1,"No overwrite")
+                  try RuntimeEnvironment.save(.init(wineAppPath:app.app.path,bottleName:"Manker",setupCompleted:true),home:home)
+                  let selected=RuntimeEnvironment.resolve(home:home,systemApps:apps)
+                  check(selected.wine==app.wine && selected.bottle==target,"Saved selection resolves")
+                  check(RuntimeEnvironment.selection(home:home)?.setupCompleted==true,"Setup persists")
+                  check(!RuntimeEnvironment.validBottleName("../escape"),"Invalid prefix name rejected")
+                  let service=WineService(paths:selected,runner:runner);_ = try service.command(["--cx-app","tasklist.exe","--","/FO","CSV","/NH"])
+                  check(runner.calls.last?.prefix(2)==["--manker-prefix",target.path],"Wine receives the full prefix path")
+                  print("PASS: Wine setup checks")
+              }
+          }
+          '''
+          for name,content in changes.items():
+              (root/name).write_text(content,encoding='utf-8')
+              print('Patched',name)
+          PY
+          git -C source diff --check
+          git -C source diff --stat
+
+      - name: Run unit and integration tests
+        shell: bash
+        run: /bin/zsh source/test.sh
+
+      - name: Build and package Intel application
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/manker-build" "$GITHUB_WORKSPACE/dist"
+          APP="$RUNNER_TEMP/manker-build/Manker.app"
+          /bin/zsh source/build.sh "$APP"
+          test "$(xcrun lipo -archs "$APP/Contents/MacOS/Manker")" = x86_64
+          test "$(/usr/libexec/PlistBuddy -c 'Print LSMinimumSystemVersion' "$APP/Contents/Info.plist")" = 15.0
+          /usr/bin/codesign --verify --deep --strict "$APP"
+          xcrun vtool -show-build "$APP/Contents/MacOS/Manker"
+          VERSION="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$APP/Contents/Info.plist")"
+          ARCHIVE="Manker-${VERSION}-macOS-Sequoia-Intel-Wine.zip"
+          /usr/bin/ditto -c -k --keepParent "$APP" "$GITHUB_WORKSPACE/dist/$ARCHIVE"
+          cd "$GITHUB_WORKSPACE/dist"
+          /usr/bin/shasum -a 256 "$ARCHIVE" > "$ARCHIVE.sha256"
+          /usr/bin/shasum -a 256 -c "$ARCHIVE.sha256"
+
+      - name: Upload Intel app archive and checksum
+        uses: actions/upload-artifact@v4
+        with:
+          name: Manker-macOS-Sequoia-Intel-Wine
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 30
