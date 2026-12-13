@@ -1,4 +1,4 @@
-name: Prepare Manker Intel Release
+name: Publish Manker Intel Release
 
 on:
   workflow_dispatch:
@@ -36,12 +36,14 @@ jobs:
           test -f Manker-2.3-macOS-Sequoia-Intel-Wine.zip
           test -f Manker-2.3-macOS-Sequoia-Intel-Wine.zip.sha256
           sha256sum -c Manker-2.3-macOS-Sequoia-Intel-Wine.zip.sha256
-      - name: Prepare draft release with ZIP and checksum
+      - name: Publish release with ZIP and checksum
         shell: bash
         run: |
           set -euo pipefail
           if gh release view "$RELEASE_TAG" --json isDraft --jq .isDraft 2>/dev/null | grep -qx true; then
             gh release upload "$RELEASE_TAG" dist/Manker-2.3-macOS-Sequoia-Intel-Wine.zip dist/Manker-2.3-macOS-Sequoia-Intel-Wine.zip.sha256 --clobber
+            gh release edit "$RELEASE_TAG" --draft=false --prerelease=true
+            gh release view "$RELEASE_TAG" --json url,isDraft,isPrerelease,assets
             exit 0
           fi
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
@@ -76,4 +78,5 @@ jobs:
             dist/Manker-2.3-macOS-Sequoia-Intel-Wine.zip.sha256 \
             --target "$BUILD_SHA" \
             --title "Manker Wine Intel v2.3 — Don't pay for CrossOver!" \
-            --notes-file release-notes.md --draft --prerelease
+            --notes-file release-notes.md --prerelease
+          gh release view "$RELEASE_TAG" --json url,isDraft,isPrerelease,assets
