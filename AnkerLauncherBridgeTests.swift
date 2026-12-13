@@ -32,10 +32,18 @@ import Foundation
             wine: URL(fileURLWithPath: "/usr/bin/true"),
             support: root.appendingPathComponent("support")
         )
-        let executable = root.appendingPathComponent("drive_c/users/test/AppData/Local/AnkerLauncher/app-0.1.39/Anker Launcher.exe")
+        let executable = root
+            .appendingPathComponent("drive_c", isDirectory: true)
+            .appendingPathComponent("users", isDirectory: true)
+            .appendingPathComponent("test", isDirectory: true)
+            .appendingPathComponent("AppData", isDirectory: true)
+            .appendingPathComponent("Local", isDirectory: true)
+            .appendingPathComponent("AnkerLauncher", isDirectory: true)
+            .appendingPathComponent("app-0.1.39", isDirectory: true)
+            .appendingPathComponent("Anker Launcher.exe")
         try FileManager.default.createDirectory(at: executable.deletingLastPathComponent(), withIntermediateDirectories: true)
         try Data([0x4d, 0x5a]).write(to: executable)
-        check(AnkerLauncherBridge.installedExecutable(paths: paths) == executable, "Find the installed official launcher under the Wine user profile")
+        check(AnkerLauncherBridge.installedExecutable(paths: paths)?.path == executable.standardizedFileURL.path, "Find the installed official launcher under the Wine user profile")
 
         print("PASS: Anker Launcher bridge checks (\(checks))")
     }
