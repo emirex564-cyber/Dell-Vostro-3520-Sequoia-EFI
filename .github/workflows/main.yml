@@ -1,0 +1,96 @@
+name: Manker Wine Intel - macOS Sequoia
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/build-intel-wine.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build-intel:
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    env:
+      MACOSX_DEPLOYMENT_TARGET: '15.0'
+    steps:
+      - name: Checkout reviewed Manker source
+        uses: actions/checkout@v4
+        with:
+          repository: ltomo2/Manker---AnkerGames-for-Mac
+          ref: 7e436f5c691d1d7de6e979f1bef01e78f859cfc0
+          path: source
+          persist-credentials: false
+
+      - name: Verify Intel runner and SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = x86_64
+          test "$(sw_vers -productVersion | cut -d. -f1)" = 15
+          xcodebuild -version
+          xcrun swiftc --version
+          xcrun --sdk macosx --show-sdk-version
+          test "$(git -C source rev-parse HEAD)" = 7e436f5c691d1d7de6e979f1bef01e78f859cfc0
+
+      - name: Apply standalone Wine port
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - source <<'PY'
+          from pathlib import Path
+          import sys
+          root = Path(sys.argv[1])
+          changes = {}
+          def get(name):
+              return changes.get(name, (root/name).read_text(encoding='utf-8'))
+          def replace(name, old, new):
+              s=get(name)
+              if s.count(old)!=1:
+                  raise SystemExit(f'Unexpected upstream source: {name}: {old[:100]!r} ({s.count(old)} matches)')
+              changes[name]=s.replace(old,new,1)
+          def allreplace(name, old, new):
+              s=get(name)
+              if old not in s: raise SystemExit(f'Missing {name}: {old!r}')
+              changes[name]=s.replace(old,new)
+
+          replace('build.sh','-target arm64-apple-macos14.0','-target x86_64-apple-macos15.0')
+          replace('Info.plist','<key>LSMinimumSystemVersion</key>\n\t<string>14.0</string>','<key>LSMinimumSystemVersion</key>\n\t<string>15.0</string>')
+          replace('Info.plist','local.ankergames.helper','local.manker.wine.intel')
+          replace('Info.plist','<key>CFBundleDisplayName</key>\n\t<string>Manker</string>','<key>CFBundleDisplayName</key>\n\t<string>Manker Wine</string>')
+          replace('package-release.sh','-macOS-Apple-Silicon.zip','-macOS-Sequoia-Intel-Wine.zip')
+          # Keep the existing library UI and data model, but isolate Wine prefixes and preferences.
+          for name in ('EnvironmentSetup.swift','SetupStore.swift','SetupTests.swift','LibraryStore.swift'):
+              allreplace(name,'CrossOverInstall','WineInstall')
+          for name in ('EnvironmentSetup.swift','SetupStore.swift','SetupTests.swift'):
+              allreplace(name,'crossoverPath','wineAppPath')
+          allreplace('EnvironmentSetup.swift','Library/Application Support/Manker','Library/Application Support/Manker Wine')
+          replace('LibraryCore.swift','        guard support.path==RuntimeEnvironment.support.path,!support.exists else{return}\n        let legacy=FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/Anker Game Helper")\n        if legacy.exists{try FileManager.default.copyItem(at:legacy,to:support)}','        // This port uses its own Wine prefixes; do not migrate CrossOver settings.\n        try FileManager.default.createDirectory(at:support,withIntermediateDirectories:true)')
+          allreplace('EnvironmentSetup.swift','Contents/SharedSupport/CrossOver/bin','Contents/Resources/wine/bin')
+          replace('EnvironmentSetup.swift','    var bottleTool:URL{bin.appendingPathComponent("cxbottle")}\n    var valid:Bool{wine.exists && bottleTool.exists}','    var bottleTool:URL{bin.appendingPathComponent("wineboot")}\n    var valid:Bool{wine.exists && bottleTool.exists}')
+          replace('EnvironmentSetup.swift','Library/Application Support/CrossOver/Bottles','Library/Application Support/Manker Wine/Prefixes')
+          replace('EnvironmentSetup.swift','["CrossOver Preview.app","CrossOver.app"]','["Wine Stable.app","Wine Devel.app","Wine Staging.app"]')
+          allreplace('EnvironmentSetup.swift','cxbottle.conf','system.reg')
+          allreplace('EnvironmentSetup.swift','config.contains("win64") || config.contains("_64")','config.contains("#arch=win64")')
+          replace('EnvironmentSetup.swift','["AnkerGames","Manker"]','["Manker"]')
+          replace('EnvironmentSetup.swift','CrossOver.app/Contents/Resources/wine/bin/wine','Wine Stable.app/Contents/Resources/wine/bin/wine')
+          replace('EnvironmentSetup.swift','let result=try runner.run(app.bottleTool,["--bottle",name,"--create","--template","win10_64","--description","Manker game library","--install"],log:nil)','try FileManager.default.createDirectory(at:target.deletingLastPathComponent(),withIntermediateDirectories:true)\n        let result=try runner.run(app.wine,["--manker-prefix",target.path,"--cx-app","wineboot","--","-u"],log:nil)')
+          replace('EnvironmentSetup.swift','guard result.status==0,validBottle(target)','guard result.status==0,is64BitBottle(target)')
+          replace('EnvironmentSetup.swift','CrossOver couldn’t finish creating the bottle. Open CrossOver to complete its trial or activation, then check again. Any partial bottle was kept for inspection.','Wine could not initialize a 64-bit prefix. Check your Wine installation; any partial prefix was kept for inspection.')
+          allreplace('EnvironmentSetup.swift','CrossOver','Wine')
+          # Use Wine directly. The existing internal launch protocol is translated in one place.
+          replace('LibraryCore.swift','        let p=Process();p.executableURL=executable;p.arguments=args\n        var e=ProcessInfo.processInfo.environment;e["WINEDEBUG"]="-all";p.environment=e', '''        let p=Process();p.executableURL=executable
+                  var e=ProcessInfo.processInfo.environment;e["WINEDEBUG"]="-all"
+                  if args.first == "--manker-prefix" {
+                      let invocation=try Self.wineInvocation(args)
+                      e["WINEPREFIX"]=invocation.prefix
+                      e.removeValue(forKey:"WINEARCH")
+                      e.removeValue(forKey:"WINEDLLOVERRIDES")
+                      e["PATH"]=executable.deletingLastPathComponent().path+":/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+                      p.arguments=invocation.arguments
+                  }else{p.arguments=args}
+                  p.environment=e''')
+          replace('LibraryCore.swift','    func run(_ executable:URL,_ args:[String],log:URL?=nil)throws->CommandResult {', '''    static func wineInvocation(_ args:[String])throws->(prefix:String,arguments:[String]) {
+                  guard args.count>=4,args[0]=="--manker-prefix",let i=args.firstIndex(of:"--cx-app"),i>=2,i+1<args.count else{throw HelperError.message("Invalid Wine launch arguments.")}
