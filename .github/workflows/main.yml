@@ -76,6 +76,9 @@ jobs:
           cp port/AnkerLauncherBridge.swift source/AnkerLauncherBridge.swift
           cp port/AnkerLauncherUI.swift source/AnkerLauncherUI.swift
           cp port/AnkerLauncherBridgeTests.swift source/AnkerLauncherBridgeTests.swift
+          test -s source/AnkerLauncherBridge.swift
+          test -s source/AnkerLauncherUI.swift
+          test -s source/AnkerLauncherBridgeTests.swift
           python3 - source <<'PY'
           from pathlib import Path
           import sys
