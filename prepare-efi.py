@@ -6,24 +6,24 @@ import sys
 import tempfile
 
 if len(sys.argv) != 3:
-    sys.exit("Kullanım: python3 efi-hazirla.py kaynak/EFI yeni/EFI")
+    sys.exit("Usage: python3 prepare-efi.py source/EFI new/EFI")
 here = Path(__file__).resolve().parent
 source, target = map(Path, sys.argv[1:])
 if target.exists():
-    sys.exit("Hedef zaten var.")
-manifest = json.loads((here / "dosyalar.json").read_text())
+    sys.exit("The destination already exists.")
+manifest = json.loads((here / "files.json").read_text())
 target.parent.mkdir(parents=True, exist_ok=True)
 with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
     tree = Path(tmp) / "EFI"
     for name, expected in manifest.items():
         rel = Path(name)
         if rel.is_absolute() or ".." in rel.parts:
-            sys.exit("Geçersiz dosya yolu.")
+            sys.exit("Invalid file path.")
         dest = tree / rel
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source / rel, dest)
         if hashlib.sha256(dest.read_bytes()).hexdigest() != expected:
-            sys.exit(f"Sürüm uyuşmuyor: {rel}")
+            sys.exit(f"Version mismatch: {rel}")
     shutil.copyfile(here / "EFI/OC/config.plist", tree / "OC/config.plist")
     tree.rename(target)
-print("EFI oluşturuldu. Açılıştan önce kendi SMBIOS bilgilerinizi girin.")
+print("EFI created. Enter your own SMBIOS information before booting.")
