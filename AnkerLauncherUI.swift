@@ -3,7 +3,7 @@ import SwiftUI
 
 struct AnkerLauncherSetupView: View {
     @ObservedObject var store: LibraryStore
-    @Environment(\\.dismiss) private var dismiss
+    @Environment(\.dismiss) private var dismiss
     @State private var working = false
     @State private var status = "The official Anker Launcher is not installed in this Wine prefix."
 
