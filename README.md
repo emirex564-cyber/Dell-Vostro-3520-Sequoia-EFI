@@ -1,31 +1,186 @@
-# Dell Vostro 3520 — macOS Sequoia / OpenCore
+<div align="center">
 
-Intel Core i5-1235U · Intel UHD 8086:4628 · NCP005F · Realtek 0BDA:C829 · Cirrus 1013:8409
+# Dell Vostro 3520 — macOS Sequoia
 
-Hardware owner's report: the internal display and Bluetooth connectivity work on the Sequoia desktop when booting OpenCore from USB. The internal speaker output was detected. Audio playback, microphone, sleep/wake, other connectivity and booting from the internal SSD have not been independently verified.
+### They said it was impossible. I made it possible.
+
+**12th Gen Intel · Alder Lake · OpenCore · macOS 15**
+
+![macOS](https://img.shields.io/badge/macOS-Sequoia_15-000000?style=for-the-badge&logo=apple&logoColor=white)
+![Intel](https://img.shields.io/badge/Intel-Core_i5--1235U-0071C5?style=for-the-badge&logo=intel&logoColor=white)
+![OpenCore](https://img.shields.io/badge/Bootloader-OpenCore-24292F?style=for-the-badge)
+![Status](https://img.shields.io/badge/Owner_tested-All_features_working-2EA44F?style=for-the-badge)
+
+**A fully working Hackintosh on my Dell Vostro 3520, including its challenging Alder Lake graphics, audio and wireless hardware.**
+
+[Hardware](#hardware-specifications) · [Compatibility](#whats-working) · [Installation](#efi-preparation) · [Windows gaming](#windows-gaming-without-crossover) · [Downloads](https://github.com/emirex564-cyber/Dell-Vostro-3520-Sequoia-EFI/releases)
+
+</div>
+
+---
+
+## About this project
+
+The Dell Vostro 3520 is a challenging platform for Hackintosh development, particularly because its 12th-generation Intel integrated graphics are not natively supported by macOS.
+
+After extensive configuration, hardware-specific patches and testing, I successfully brought macOS Sequoia to my laptop with all features working on my own setup. This repository documents the configuration, component fingerprints and hardware-specific changes behind that result.
+
+This is not a generic Alder Lake EFI. It is tailored to the hardware configuration listed below.
+
+## Hardware specifications
+
+| Component | Specification |
+| :--- | :--- |
+| Laptop | Dell Vostro 3520 |
+| Processor | Intel Core i5-1235U (12th Gen Alder Lake) |
+| Integrated graphics | Intel UHD Graphics — `8086:4628` |
+| Internal display | NCP005F |
+| Bluetooth | Realtek — `0BDA:C829` |
+| Audio controller | Cirrus Logic CS8409 — `1013:8409` |
+| Operating system | macOS Sequoia 15 |
+| Bootloader | OpenCore |
+| SMBIOS | MacBookPro16,2 |
+
+## What's working
+
+The project owner's current report is that all hardware features are working on the tested laptop.
+
+| Feature | Status |
+| :--- | :--- |
+| macOS Sequoia boot and desktop | ✅ Working |
+| Intel integrated graphics and internal display | ✅ Working |
+| Display brightness controls | ✅ Working |
+| Internal speakers and audio | ✅ Working |
+| Microphone | ✅ Working |
+| Wi-Fi | ✅ Working |
+| Bluetooth | ✅ Working |
+| Ethernet | ✅ Working |
+| Keyboard and touchpad | ✅ Working |
+| USB connectivity | ✅ Working |
+| Battery status and power management | ✅ Working |
+| Sleep and wake | ✅ Working |
+| Internal storage | ✅ Working |
+
+> [!NOTE]
+> The compatibility table reflects the owner's report for their own machine, not an independent certification or a guarantee for every Vostro 3520 configuration. GPU acceleration benchmarks, individual port tests and other hardware variants have not been independently verified.
+
+## Technical highlights
+
+- **Graphics:** WhateverXe V12-Dell and OpenCore kernel patches for the Intel `4628` framebuffer.
+- **Audio:** CS8409HDA with the XeSpeakers HAL for the internal speakers.
+- **Bluetooth:** Custom RTL8821C firmware patch targeting the Dell USB device `0BDA:C829`.
+- **Input and power:** Voodoo input drivers, VirtualSMC and Dell-specific sensor support.
+- **Reproducibility:** SHA-256 verification of the required EFI components.
+
+## Repository structure
+
+```text
+.
+├── EFI/
+│   └── OC/
+│       └── config.plist
+├── prepare-efi.py
+├── files.json
+├── bluetooth-changes.patch
+├── bluetooth-revision.txt
+├── .github/
+│   └── workflows/
+│       ├── main.yml
+│       └── release-manker.yml
+└── README.md
+```
+
+The repository provides a sanitized OpenCore configuration, a verified-file manifest and an EFI preparation tool. Third-party EFI binaries are not bundled; obtain them separately from authorized sources.
 
 ## EFI preparation
 
-This repository provides an `EFI/OC/config.plist` with personal SMBIOS information removed, along with a SHA-256 manifest of the required files. Third-party binaries must be obtained separately.
+### 1. Prepare the required components
 
-To assemble the EFI from a local component tree:
+Download or build the required components using the references below. Arrange them in a single local source EFI directory according to [files.json](files.json).
+
+### 2. Assemble the EFI
+
+Clone this repository and run the preparation script with Python 3:
 
 ```bash
+git clone https://github.com/emirex564-cyber/Dell-Vostro-3520-Sequoia-EFI.git
+cd Dell-Vostro-3520-Sequoia-EFI
 python3 prepare-efi.py /path/to/source/EFI /path/to/new/EFI
 ```
 
-The tool does not merge files from multiple source trees. First arrange the files listed in `files.json` in a single source directory. The destination must be a new directory.
+The tool checks SHA-256 hashes and creates a new EFI directory. It does not merge multiple source directories or overwrite an existing destination.
 
-Before booting, enter your own SystemSerialNumber, MLB, SystemUUID and six-byte ROM for MacBookPro16,2 under PlatformInfo > Generic in the destination config.plist. Do not publish the shared template after entering personal values.
+### 3. Configure your personal SMBIOS
 
-## Components and references
+Before booting, open the generated `EFI/OC/config.plist` and populate **PlatformInfo → Generic** with your own values for:
 
-- **WhateverXe V12-Dell:** `pedrovrs301-gif/dell-inspiron-3520-i5-1235u-sequoia`, `v12-dell-sequoia-2026.11.18`. This configuration applies the 4628 framebuffer fix through OpenCore Kernel/Patch.
-- **Bluetooth:** `Yangcheng811/RealtekBluetoothFirmware-RTL8821C`. Use `bluetooth-changes.patch` and `bluetooth-revision.txt` to apply the patch to the specified source revision, then run `bash build.sh`. Place the resulting kext directory as `RTL8821C-Dell.kext`. Different compilers may produce different hashes.
-- **Audio:** `henriquejsza/VostroXe`, `0be35551395f9cd331ccda90020adf7459c4a4dd`. Internal speakers require the XeSpeakers HAL inside macOS in addition to CS8409HDA.kext. WhateverXe Graphics must also be installed separately on the system.
+- SystemSerialNumber
+- MLB
+- SystemUUID
+- ROM (six bytes)
 
-Obtain system components, including IO80211FamilyLegacy and IOSkywalkFamily, from sources you are authorized to use. The manifest contains fingerprints of the versions that worked on GBOS.
+Use the configured `MacBookPro16,2` SMBIOS. Never publish your personal SMBIOS values.
 
-## Windows gaming
+### 4. Test before replacing your existing EFI
 
-An experimental native Intel Manker Wine port is available from [GitHub Releases](https://github.com/emirex564-cyber/Dell-Vostro-3520-Sequoia-EFI/releases). No paid CrossOver license is required; a compatible Wine runtime must be installed separately. Gameplay and GPU acceleration have not been independently verified.
+Back up your working EFI and important data. Test the new configuration from a USB drive first. Install the required system-side graphics and audio components as appropriate for your configuration.
+
+> [!IMPORTANT]
+> Do not assume this configuration will work unchanged on other Dell models or Vostro 3520 hardware variants. macOS updates may affect patched components.
+
+## Windows gaming without CrossOver
+
+<div align="center">
+
+### Don't pay for CrossOver!
+
+**Manker Wine Intel v2.3**
+
+Play compatible Windows games on your Dell Vostro 3520 Hackintosh using a free Wine-based compatibility layer.
+
+[![Download Manker](https://img.shields.io/badge/Download-Manker_Wine_Intel-2EA44F?style=for-the-badge&logo=github)](https://github.com/emirex564-cyber/Dell-Vostro-3520-Sequoia-EFI/releases/tag/manker-wine-intel-v2.3)
+
+</div>
+
+| Feature | Availability |
+| :--- | :--- |
+| Native Intel x86_64 application | ✅ |
+| macOS Sequoia 15 build | ✅ |
+| Free Wine runtime support | ✅ |
+| Paid CrossOver requirement | None |
+| Rosetta 2 requirement | None |
+| Game library and Steam integration | ✅ |
+| GitHub Actions build and automated tests | ✅ |
+
+Install a compatible Intel macOS Wine distribution (such as Wine Staging) from [macOS Wine builds](https://github.com/Gcenx/macOS_Wine_builds/releases). Download Manker from Releases, extract the ZIP, move the app to Applications, and configure a Wine prefix.
+
+Manker is an experimental port of [ltomo2's Manker](https://github.com/ltomo2/Manker---AnkerGames-for-Mac). Wine is installed separately. Actual gameplay and GPU performance depend on the system and the individual game; they have not been independently verified. Games are not included. The app is ad-hoc signed, not Apple-notarized.
+
+## Components and credits
+
+| Project | Reference / purpose |
+| :--- | :--- |
+| [OpenCore](https://github.com/acidanthera/OpenCorePkg) | Bootloader |
+| [WhateverXe V12-Dell](https://github.com/pedrovrs301-gif/dell-inspiron-3520-i5-1235u-sequoia) | `v12-dell-sequoia-2026.11.18`; 4628 framebuffer fix via OpenCore Kernel/Patch |
+| [RealtekBluetoothFirmware-RTL8821C](https://github.com/Yangcheng811/RealtekBluetoothFirmware-RTL8821C) | Custom Bluetooth firmware |
+| [VostroXe](https://github.com/henriquejsza/VostroXe) | Audio and graphics-related system components; revision `0be35551395f9cd331ccda90020adf7459c4a4dd` |
+| [Manker](https://github.com/ltomo2/Manker---AnkerGames-for-Mac) | Original Windows game library |
+| [Wine](https://www.winehq.org/) | Windows compatibility layer |
+
+For Bluetooth, check out the revision in [bluetooth-revision.txt](bluetooth-revision.txt), apply [bluetooth-changes.patch](bluetooth-changes.patch), and run `bash build.sh`. Place the resulting kext as `RTL8821C-Dell.kext`. Different compilers may produce different hashes.
+
+Internal speakers require the XeSpeakers HAL inside macOS in addition to CS8409HDA.kext. WhateverXe Graphics must also be installed separately on the system.
+
+Obtain IO80211FamilyLegacy, IOSkywalkFamily and other system components from sources you are authorized to use. The manifest records fingerprints of the versions that worked on GBOS.
+
+Credit belongs to the developers and maintainers of all upstream projects. Third-party software remains subject to its respective licensing terms.
+
+---
+
+<div align="center">
+
+**Built with persistence. Powered by OpenCore.**
+
+If this project helps you, consider giving the repository a star.
+
+</div>
