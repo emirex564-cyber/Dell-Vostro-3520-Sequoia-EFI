@@ -159,6 +159,8 @@ Manker is an experimental port of [ltomo2's Manker](https://github.com/ltomo2/Ma
 
 The **AnkerGames launcher** panel downloads only the official Windows Anker Launcher installer from ankergames.net, verifies its SHA-256 against the official page, and attempts to run it in the selected Wine prefix. AnkerGames officially supports Windows and Linux, not macOS, so this Wine route is experimental. The official launcher performs its own eight-character device-code sign-in; Manker never asks for or stores your password, cookies or device token. Set the official launcher's game folder to `C:\\Games` inside the Manker prefix. After a game finishes downloading and extracting in the official app, use **Refresh library** in Manker. Manker does not reproduce AnkerGames' private download API.
 
+**Graphics note:** WhateverXe is the macOS-side Intel iGPU acceleration layer; it is not a Wine DirectX renderer. Manker leaves the EFI and macOS graphics kexts untouched and uses WineD3D as its conservative Windows-game translation backend. The Intel preset starts at 1280×720 / 60 FPS; individual games may ignore or override launch-time quality settings. WhateverXe and its matching macOS Graphics package must already be installed and working before launching games.
+
 ## Components and credits
 
 | Project | Reference / purpose |
