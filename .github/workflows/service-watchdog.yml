@@ -13,6 +13,11 @@ on:
   pull_request:
     paths:
       - 'service-watchdog/**'
+      - 'EFI/OC/config.plist'
+      - 'EFI/OC/Kexts/UTBMap.kext/**'
+      - 'files.json'
+      - 'prepare-efi.py'
+      - 'README.md'
       - '.github/workflows/service-watchdog.yml'
 
 permissions:

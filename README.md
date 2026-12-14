@@ -145,8 +145,7 @@ is not represented as an internal device.
 
 This repository now replaces `UTBDefault.kext` with a Vostro 3520 `UTBMap.kext` for Intel XHCI
 `8086:51ED`. It marks `HS10` as internal (`UsbConnector=255`) for the Realtek Bluetooth USB
-device. The map is based on a public Vostro 3520 configuration that explicitly identifies
-`HS10` as Realtek `0BDA:C829`; hardware revisions can differ, so keep the backup and use the
+device. The HS10 assignment is adapted from the public [xiefnity/Vostro-3520-Hackintosh USB map](https://github.com/xiefnity/Vostro-3520-Hackintosh), which labels that port as Realtek `0BDA:C829`. Hardware revisions can differ, so keep the backup and use the
 rollback instructions if USB ports stop behaving correctly.
 
 The OpenCore NVRAM configuration also sets these controller-selection defaults:
@@ -230,6 +229,8 @@ The **AnkerGames launcher** panel downloads only the official Windows Anker Laun
 | [OpenCore](https://github.com/acidanthera/OpenCorePkg) | Bootloader |
 | [WhateverXe V12-Dell](https://github.com/pedrovrs301-gif/dell-inspiron-3520-i5-1235u-sequoia) | `v12-dell-sequoia-2026.11.18`; 4628 framebuffer fix via OpenCore Kernel/Patch |
 | [RealtekBluetoothFirmware-RTL8821C](https://github.com/Yangcheng811/RealtekBluetoothFirmware-RTL8821C) | Custom Bluetooth firmware |
+| [USBToolBox](https://github.com/USBToolBox/kext) | USB port-map loader |
+| [Vostro-3520-Hackintosh](https://github.com/xiefnity/Vostro-3520-Hackintosh) | Reference HS10 internal-port assignment for Realtek `0BDA:C829` |
 | [VostroXe](https://github.com/henriquejsza/VostroXe) | Audio and graphics-related system components; revision `0be35551395f9cd331ccda90020adf7459c4a4dd` |
 | [Manker](https://github.com/ltomo2/Manker---AnkerGames-for-Mac) | Original Windows game library |
 | [Wine](https://www.winehq.org/) | Windows compatibility layer |
