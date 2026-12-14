@@ -13,7 +13,7 @@
 
 **A fully working Hackintosh on my Dell Vostro 3520, including its challenging Alder Lake graphics, audio and wireless hardware.**
 
-[Hardware](#hardware-specifications) · [Compatibility](#whats-working) · [Installation](#efi-preparation) · [Windows gaming](#windows-gaming-without-crossover) · [Downloads](https://github.com/emirex564-cyber/Dell-Vostro-3520-Sequoia-EFI/releases)
+[Hardware](#hardware-specifications) · [Compatibility](#whats-working) · [Installation](#efi-preparation) · [Service recovery](#automatic-audio-and-bluetooth-service-recovery) · [Windows gaming](#windows-gaming-without-crossover) · [Downloads](https://github.com/emirex564-cyber/Dell-Vostro-3520-Sequoia-EFI/releases)
 
 </div>
 
@@ -79,6 +79,11 @@ The project owner's current report is that all hardware features are working on 
 ├── EFI/
 │   └── OC/
 │       └── config.plist
+├── service-watchdog/
+│   ├── watchdog.sh
+│   ├── install.sh
+│   ├── uninstall.sh
+│   └── com.emirex.dell-vostro3520.service-watchdog.plist
 ├── prepare-efi.py
 ├── files.json
 ├── bluetooth-changes.patch
@@ -127,6 +132,24 @@ Back up your working EFI and important data. Test the new configuration from a U
 
 > [!IMPORTANT]
 > Do not assume this configuration will work unchanged on other Dell models or Vostro 3520 hardware variants. macOS updates may affect patched components.
+
+## Automatic audio and Bluetooth service recovery
+
+The optional `service-watchdog/` package restores only the two services used by this laptop's audio and Bluetooth stacks:
+
+- **Audio:** `com.apple.audio.coreaudiod` / `coreaudiod` (CS8409HDA and the XeSpeakers HAL are used by the audio stack).
+- **Bluetooth:** `com.apple.bluetoothd` / `bluetoothd` (the Dell RTL8821C firmware kext remains managed by OpenCore).
+
+The watchdog runs as a macOS LaunchDaemon, checks every 30 seconds, and re-enables, bootstraps or starts a service only when that specific service is missing or its process is stopped. It does not restart macOS, Wi-Fi, VPN, networking, or other processes.
+
+Install it on the running macOS system:
+
+```bash
+cd service-watchdog
+sudo ./install.sh
+```
+
+If the EFI volume is mounted at `/Volumes/GBOS` and contains `EFI/OC`, the installer also saves a copy under `/Volumes/GBOS/ServiceWatchdog`. It does **not** modify `EFI/OC/config.plist` or OpenCore files: macOS LaunchDaemons run after macOS boots and cannot be executed by UEFI/OpenCore itself. See [service-watchdog/README.md](service-watchdog/README.md) for verification and removal instructions.
 
 ## Windows gaming without CrossOver
 

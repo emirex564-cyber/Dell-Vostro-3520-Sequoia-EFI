@@ -1,0 +1,25 @@
+name: Service Watchdog Validation
+
+on:
+  push:
+    paths:
+      - 'service-watchdog/**'
+      - '.github/workflows/service-watchdog.yml'
+  pull_request:
+    paths:
+      - 'service-watchdog/**'
+      - '.github/workflows/service-watchdog.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate shell scripts and launchd plist
+        run: bash service-watchdog/tests/test-static.sh
