@@ -7,6 +7,26 @@ bash -n "$ROOT/install.sh"
 bash -n "$ROOT/uninstall.sh"
 bash -n "$ROOT/install-bluetooth-usb-map.sh"
 
+python3 - "$ROOT/install-bluetooth-usb-map.sh" <<'PY'
+import sys
+from pathlib import Path
+
+script = Path(sys.argv[1]).read_text(encoding="utf-8")
+required = [
+    'BACKUP_DIR="$EFI_VOLUME/EFI-BACKUP-$STAMP"',
+    '/usr/bin/ditto "$EFI_VOLUME/EFI" "$BACKUP_DIR/EFI"',
+    '/usr/bin/diff -qr "$EFI_VOLUME/EFI" "$BACKUP_DIR/EFI"',
+    'echo "Full EFI backup verified: $BACKUP_DIR/EFI"',
+]
+for text in required:
+    assert text in script, f"Missing full-EFI backup safeguard: {text}"
+backup = script.index('/usr/bin/ditto "$EFI_VOLUME/EFI" "$BACKUP_DIR/EFI"')
+first_write = script.index('/usr/bin/ditto "$MAP_SOURCE" "$MAP_DEST"')
+assert backup < first_write, "EFI must be fully backed up before any target changes"
+assert 'case "$EFI_VOLUME" in' in script
+print("Full EFI backup safeguards passed.")
+PY
+
 python3 - "$ROOT/com.emirex.dell-vostro3520.service-watchdog.plist" "$ROOT/watchdog.sh" "$ROOT/../EFI/OC/config.plist" "$ROOT/../EFI/OC/Kexts/UTBMap.kext/Contents/Info.plist" "$ROOT/../files.json" "$ROOT/../prepare-efi.py" <<'PY'
 import hashlib
 import json

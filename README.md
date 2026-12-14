@@ -162,10 +162,13 @@ git pull origin main
 sudo ./service-watchdog/install-bluetooth-usb-map.sh /Volumes/GBOS
 ```
 
-The installer backs up the existing `config.plist` and old USB map under
-`/Volumes/GBOS/EFI/OC/Backup-Bluetooth-<timestamp>`, validates the resulting plist, and changes
-only the USB map entry and Bluetooth NVRAM values. It does not change SMBIOS values or other kexts.
-Restart macOS after applying it.
+The installer first makes and verifies a **complete copy of the mounted `EFI/` directory**
+beside the original, at `/Volumes/GBOS/EFI-BACKUP-<timestamp>/EFI`. It does not touch the EFI
+until that full backup passes verification. It then installs the USB map and changes only the
+USB-map entry and Bluetooth NVRAM values in `config.plist`; SMBIOS values and other kexts are
+left unchanged. If validation fails, the changed files are rolled back and the full backup remains.
+Restart macOS after applying it. The default target is `/Volumes/GBOS`; if your EFI is mounted
+under another name, pass that exact mount path as the script argument.
 
 The service watchdog below is a separate process-level safeguard. Restarting `bluetoothd` cannot
 repair a failed USB controller or re-upload Realtek firmware by itself; the USB map and firmware

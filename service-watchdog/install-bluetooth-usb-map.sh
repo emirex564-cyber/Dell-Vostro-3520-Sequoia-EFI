@@ -37,24 +37,55 @@ fi
 /usr/bin/plutil -lint "$CONFIG" >/dev/null
 /usr/bin/plutil -lint "$MAP_SOURCE/Contents/Info.plist" >/dev/null
 
+# Only accept a mounted volume path; never guess which EFI partition is the laptop's.
+case "$EFI_VOLUME" in
+    /Volumes/*) ;;
+    *)
+        echo "EFI target must be a mounted volume under /Volumes. Got: $EFI_VOLUME" >&2
+        exit 1
+        ;;
+esac
+if [[ ! -d "$EFI_VOLUME" ]]; then
+    echo "EFI volume is not mounted: $EFI_VOLUME" >&2
+    echo "Mounted volumes:" >&2
+    /bin/ls -1 /Volumes >&2
+    exit 1
+fi
+EFI_VOLUME="$(cd "$EFI_VOLUME" && pwd -P)"
+
 STAMP="$(/bin/date +%Y%m%d-%H%M%S)"
-BACKUP_DIR="$EFI_OC/Backup-Bluetooth-$STAMP"
+# Keep the full backup beside EFI, not inside EFI, to avoid recursive copying.
+BACKUP_DIR="$EFI_VOLUME/EFI-BACKUP-$STAMP"
+if [[ -e "$BACKUP_DIR" ]]; then
+    echo "Backup destination already exists: $BACKUP_DIR" >&2
+    exit 1
+fi
 /bin/mkdir -p "$BACKUP_DIR"
-/bin/cp -p "$CONFIG" "$BACKUP_DIR/config.plist"
-if [[ -d "$KEXTS/UTBDefault.kext" ]]; then
-    /usr/bin/ditto "$KEXTS/UTBDefault.kext" "$BACKUP_DIR/UTBDefault.kext"
+if ! /usr/bin/ditto "$EFI_VOLUME/EFI" "$BACKUP_DIR/EFI"; then
+    echo "Full EFI backup failed. No EFI files were changed." >&2
+    /bin/rm -rf "$BACKUP_DIR"
+    exit 1
 fi
-if [[ -d "$MAP_DEST" ]]; then
-    /usr/bin/ditto "$MAP_DEST" "$BACKUP_DIR/UTBMap.kext"
+if [[ ! -f "$BACKUP_DIR/EFI/OC/config.plist" ]] ||
+   ! /usr/bin/cmp -s "$CONFIG" "$BACKUP_DIR/EFI/OC/config.plist" ||
+   ! /usr/bin/diff -qr "$EFI_VOLUME/EFI" "$BACKUP_DIR/EFI" >/dev/null; then
+    echo "Full EFI backup verification failed. No EFI files were changed." >&2
+    /bin/rm -rf "$BACKUP_DIR"
+    exit 1
 fi
+echo "Full EFI backup verified: $BACKUP_DIR/EFI"
 
 rollback() {
-    /bin/cp -p "$BACKUP_DIR/config.plist" "$CONFIG"
+    /bin/cp -p "$BACKUP_DIR/EFI/OC/config.plist" "$CONFIG"
     /bin/rm -rf "$MAP_DEST"
-    if [[ -d "$BACKUP_DIR/UTBMap.kext" ]]; then
-        /usr/bin/ditto "$BACKUP_DIR/UTBMap.kext" "$MAP_DEST"
+    if [[ -d "$BACKUP_DIR/EFI/OC/Kexts/UTBMap.kext" ]]; then
+        /usr/bin/ditto "$BACKUP_DIR/EFI/OC/Kexts/UTBMap.kext" "$MAP_DEST"
     fi
-    echo "Changes rolled back. Backup: $BACKUP_DIR" >&2
+    if [[ -d "$BACKUP_DIR/EFI/OC/Kexts/UTBDefault.kext" &&
+          ! -d "$KEXTS/UTBDefault.kext" ]]; then
+        /usr/bin/ditto "$BACKUP_DIR/EFI/OC/Kexts/UTBDefault.kext" "$KEXTS/UTBDefault.kext"
+    fi
+    echo "EFI changes rolled back. Full backup preserved: $BACKUP_DIR/EFI" >&2
 }
 
 /usr/bin/ditto "$MAP_SOURCE" "$MAP_DEST"
