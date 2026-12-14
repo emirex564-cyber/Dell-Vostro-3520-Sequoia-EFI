@@ -44,7 +44,7 @@ print("Standalone EFI auto-detection and backup checks passed.")
 PY
 
 
-python3 - "$ROOT/com.emirex.dell-vostro3520.service-watchdog.plist" "$ROOT/watchdog.sh" "$ROOT/../EFI/OC/config.plist" "$ROOT/../EFI/OC/Kexts/UTBMap.kext/Contents/Info.plist" "$ROOT/../files.json" "$ROOT/../prepare-efi.py" <<'PY'
+python3 - "$ROOT/com.emirex.dell-vostro3520.service-watchdog.plist" "$ROOT/watchdog.sh" "$ROOT/../EFI/OC/config.plist" "$ROOT/../EFI/OC/Kexts/UTBMap.kext/Contents/Info.plist" "$ROOT/../files.json" "$ROOT/../efi_creator.py" <<'PY'
 import hashlib
 import json
 import plistlib
