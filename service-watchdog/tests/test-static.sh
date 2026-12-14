@@ -27,6 +27,30 @@ assert 'case "$EFI_VOLUME" in' in script
 print("Full EFI backup safeguards passed.")
 PY
 
+python3 - "$ROOT/install-bluetooth-usb-map.sh" <<'PY'
+import sys
+from pathlib import Path
+
+script = Path(sys.argv[1]).read_text(encoding="utf-8")
+checks = [
+    'diskutil", "apfs", "list", "-plist"',
+    'diskutil", "list", "-plist"',
+    'BACKUP_DIR="/Users/Shared/Dell-Vostro-3520-EFI-Backup-$STAMP"',
+    'system_profiler SPUSBDataType',
+    '0x0bda',
+    '0xc829',
+    'sudo bash install-bluetooth-usb-map.sh',
+    'No other disk or mounted EFI will be searched or modified.',
+]
+for check in checks:
+    assert check in script, f"Missing standalone auto-detection safeguard: {check}"
+assert '/Volumes/GBOS' not in script, "Installer must not hard-code the old external EFI mount."
+assert 'MAP_SOURCE=' not in script, "Installer must not depend on a repository checkout."
+assert 'The system disk did not resolve to exactly one EFI partition' in script
+print("Standalone EFI auto-detection and backup checks passed.")
+PY
+
+
 python3 - "$ROOT/com.emirex.dell-vostro3520.service-watchdog.plist" "$ROOT/watchdog.sh" "$ROOT/../EFI/OC/config.plist" "$ROOT/../EFI/OC/Kexts/UTBMap.kext/Contents/Info.plist" "$ROOT/../files.json" "$ROOT/../prepare-efi.py" <<'PY'
 import hashlib
 import json

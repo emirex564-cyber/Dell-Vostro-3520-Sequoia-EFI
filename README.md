@@ -138,41 +138,39 @@ Back up your working EFI and important data. Test the new configuration from a U
 
 ## Bluetooth connection stability
 
-The RTL8821C Bluetooth radio is a separate internal USB device (`0BDA:C829`). The previous EFI used
-`USBToolBox.kext + UTBDefault.kext`, which is a temporary all-ports injector rather than a final
-per-port map. A controller can appear in macOS while connection attempts still fail if its USB port
-is not represented as an internal device.
+The RTL8821C Bluetooth radio is a separate internal USB device (`0BDA:C829`). This repository
+uses a model-specific `UTBMap.kext` for Intel XHCI `8086:51ED`, marking `HS10` as internal
+(`UsbConnector=255`). The HS10 assignment is adapted from the public
+[xiefnity/Vostro-3520-Hackintosh USB map](https://github.com/xiefnity/Vostro-3520-Hackintosh).
 
-This repository now replaces `UTBDefault.kext` with a Vostro 3520 `UTBMap.kext` for Intel XHCI
-`8086:51ED`. It marks `HS10` as internal (`UsbConnector=255`) for the Realtek Bluetooth USB
-device. The HS10 assignment is adapted from the public [xiefnity/Vostro-3520-Hackintosh USB map](https://github.com/xiefnity/Vostro-3520-Hackintosh), which labels that port as Realtek `0BDA:C829`. Hardware revisions can differ, so keep the backup and use the
-rollback instructions if USB ports stop behaving correctly.
+The installer is now a **standalone script**: it does not need a repository checkout, a manually
+mounted `GBOS` volume, or a supplied disk path. It identifies the APFS physical store used by the
+currently running macOS system, finds the unique EFI partition on that same physical disk, mounts
+it if needed, and verifies that it contains this Vostro's OpenCore layout and expected kexts. It
+also checks for the Realtek USB device `0BDA:C829`. If the system EFI cannot be identified
+unambiguously, or the expected hardware/configuration is absent, it exits without modifying any
+EFI. It does not search or write to unrelated external EFI volumes.
 
-The OpenCore NVRAM configuration also sets these controller-selection defaults:
+Run the copied script on the target Dell Vostro 3520:
+
+```bash
+sudo bash install-bluetooth-usb-map.sh
+```
+
+Before the first change, the installer makes and verifies a **complete copy of the original EFI**
+under `/Users/Shared/Dell-Vostro-3520-EFI-Backup-<timestamp>/EFI` on the running macOS volume.
+Only after that verification does it replace the USB map and update the Bluetooth NVRAM values
+in `config.plist`. The backup is kept even after a successful installation.
+
+The OpenCore NVRAM configuration sets these controller-selection defaults:
 
 - `bluetoothInternalControllerInfo`: 14 zero bytes.
 - `bluetoothExternalDongleFailed`: one zero byte.
 - `bluetoothHostControllerSwitchBehavior`: `always`.
 - `-btlfxboardid` remains in `boot-args`.
 
-Apply the targeted change to the mounted EFI volume from the repository root:
-
-```bash
-git pull origin main
-sudo ./service-watchdog/install-bluetooth-usb-map.sh /Volumes/GBOS
-```
-
-The installer first makes and verifies a **complete copy of the mounted `EFI/` directory**
-beside the original, at `/Volumes/GBOS/EFI-BACKUP-<timestamp>/EFI`. It does not touch the EFI
-until that full backup passes verification. It then installs the USB map and changes only the
-USB-map entry and Bluetooth NVRAM values in `config.plist`; SMBIOS values and other kexts are
-left unchanged. If validation fails, the changed files are rolled back and the full backup remains.
-Restart macOS after applying it. The default target is `/Volumes/GBOS`; if your EFI is mounted
-under another name, pass that exact mount path as the script argument.
-
-The service watchdog below is a separate process-level safeguard. Restarting `bluetoothd` cannot
-repair a failed USB controller or re-upload Realtek firmware by itself; the USB map and firmware
-kext are separate parts of the Bluetooth stack.
+Restart macOS after applying the change. This is an EFI-level repair; the separate service watchdog
+only restarts the `bluetoothd` process and cannot repair a failed USB controller or firmware upload.
 
 ## Automatic audio and Bluetooth service recovery
 
