@@ -18,6 +18,7 @@ checks = [
     'plist_command(["list", "-plist"])',
     'BACKUP_DIR="/Users/Shared/Dell-Vostro-3520-EFI-Backup-$STAMP"',
     'system_profiler SPUSBDataType',
+    'for tool in /usr/sbin/diskutil /usr/bin/plutil /usr/bin/python3 /usr/bin/ditto /usr/sbin/system_profiler; do',
     '0x0bda',
     '0xc829',
     'sudo bash install-bluetooth-usb-map.sh',
@@ -25,6 +26,7 @@ checks = [
 ]
 for check in checks:
     assert check in script, f"Missing standalone auto-detection safeguard: {check}"
+assert '/usr/bin/system_profiler' not in script, "system_profiler must use its macOS path under /usr/sbin."
 assert '/Volumes/GBOS' not in script, "Installer must not hard-code the old external EFI mount."
 assert 'MAP_SOURCE=' not in script, "Installer must not depend on a repository checkout."
 assert 'The system disk did not resolve to exactly one EFI partition' in script

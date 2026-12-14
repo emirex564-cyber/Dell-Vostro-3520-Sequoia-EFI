@@ -19,7 +19,7 @@ if [[ "$#" -ne 0 ]]; then
     exit 2
 fi
 
-for tool in /usr/sbin/diskutil /usr/bin/plutil /usr/bin/python3 /usr/bin/ditto /usr/bin/system_profiler; do
+for tool in /usr/sbin/diskutil /usr/bin/plutil /usr/bin/python3 /usr/bin/ditto /usr/sbin/system_profiler; do
     if [[ ! -x "$tool" ]]; then
         echo "Required macOS tool is missing: $tool" >&2
         exit 1
