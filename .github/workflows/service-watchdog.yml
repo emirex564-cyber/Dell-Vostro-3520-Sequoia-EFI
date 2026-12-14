@@ -4,6 +4,11 @@ on:
   push:
     paths:
       - 'service-watchdog/**'
+      - 'EFI/OC/config.plist'
+      - 'EFI/OC/Kexts/UTBMap.kext/**'
+      - 'files.json'
+      - 'prepare-efi.py'
+      - 'README.md'
       - '.github/workflows/service-watchdog.yml'
   pull_request:
     paths:
@@ -21,5 +26,5 @@ jobs:
         uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Validate shell scripts and launchd plist
+      - name: Validate watchdog, Bluetooth USB map and OpenCore config
         run: bash service-watchdog/tests/test-static.sh

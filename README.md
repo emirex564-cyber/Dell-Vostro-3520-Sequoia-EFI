@@ -13,7 +13,7 @@
 
 **A fully working Hackintosh on my Dell Vostro 3520, including its challenging Alder Lake graphics, audio and wireless hardware.**
 
-[Hardware](#hardware-specifications) · [Compatibility](#whats-working) · [Installation](#efi-preparation) · [Service recovery](#automatic-audio-and-bluetooth-service-recovery) · [Windows gaming](#windows-gaming-without-crossover) · [Downloads](https://github.com/emirex564-cyber/Dell-Vostro-3520-Sequoia-EFI/releases)
+[Hardware](#hardware-specifications) · [Compatibility](#whats-working) · [Installation](#efi-preparation) · [Bluetooth stability](#bluetooth-connection-stability) · [Service recovery](#automatic-audio-and-bluetooth-service-recovery) · [Windows gaming](#windows-gaming-without-crossover) · [Downloads](https://github.com/emirex564-cyber/Dell-Vostro-3520-Sequoia-EFI/releases)
 
 </div>
 
@@ -68,7 +68,7 @@ The project owner's current report is that all hardware features are working on 
 
 - **Graphics:** WhateverXe V12-Dell and OpenCore kernel patches for the Intel `4628` framebuffer.
 - **Audio:** CS8409HDA with the XeSpeakers HAL for the internal speakers.
-- **Bluetooth:** Custom RTL8821C firmware patch targeting the Dell USB device `0BDA:C829`.
+- **Bluetooth:** Custom RTL8821C firmware patch for USB `0BDA:C829`, with the internal USB port mapped as `HS10` (`UsbConnector=255`) by `UTBMap.kext`.
 - **Input and power:** Voodoo input drivers, VirtualSMC and Dell-specific sensor support.
 - **Reproducibility:** SHA-256 verification of the required EFI components.
 
@@ -78,6 +78,9 @@ The project owner's current report is that all hardware features are working on 
 .
 ├── EFI/
 │   └── OC/
+│       ├── Kexts/
+│       │   └── UTBMap.kext/
+│       │       └── Contents/Info.plist
 │       └── config.plist
 ├── service-watchdog/
 │   ├── watchdog.sh
@@ -132,6 +135,42 @@ Back up your working EFI and important data. Test the new configuration from a U
 
 > [!IMPORTANT]
 > Do not assume this configuration will work unchanged on other Dell models or Vostro 3520 hardware variants. macOS updates may affect patched components.
+
+## Bluetooth connection stability
+
+The RTL8821C Bluetooth radio is a separate internal USB device (`0BDA:C829`). The previous EFI used
+`USBToolBox.kext + UTBDefault.kext`, which is a temporary all-ports injector rather than a final
+per-port map. A controller can appear in macOS while connection attempts still fail if its USB port
+is not represented as an internal device.
+
+This repository now replaces `UTBDefault.kext` with a Vostro 3520 `UTBMap.kext` for Intel XHCI
+`8086:51ED`. It marks `HS10` as internal (`UsbConnector=255`) for the Realtek Bluetooth USB
+device. The map is based on a public Vostro 3520 configuration that explicitly identifies
+`HS10` as Realtek `0BDA:C829`; hardware revisions can differ, so keep the backup and use the
+rollback instructions if USB ports stop behaving correctly.
+
+The OpenCore NVRAM configuration also sets these controller-selection defaults:
+
+- `bluetoothInternalControllerInfo`: 14 zero bytes.
+- `bluetoothExternalDongleFailed`: one zero byte.
+- `bluetoothHostControllerSwitchBehavior`: `always`.
+- `-btlfxboardid` remains in `boot-args`.
+
+Apply the targeted change to the mounted EFI volume from the repository root:
+
+```bash
+git pull origin main
+sudo ./service-watchdog/install-bluetooth-usb-map.sh /Volumes/GBOS
+```
+
+The installer backs up the existing `config.plist` and old USB map under
+`/Volumes/GBOS/EFI/OC/Backup-Bluetooth-<timestamp>`, validates the resulting plist, and changes
+only the USB map entry and Bluetooth NVRAM values. It does not change SMBIOS values or other kexts.
+Restart macOS after applying it.
+
+The service watchdog below is a separate process-level safeguard. Restarting `bluetoothd` cannot
+repair a failed USB controller or re-upload Realtek firmware by itself; the USB map and firmware
+kext are separate parts of the Bluetooth stack.
 
 ## Automatic audio and Bluetooth service recovery
 

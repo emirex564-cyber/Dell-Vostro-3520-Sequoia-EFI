@@ -5,7 +5,7 @@ This package installs a small macOS LaunchDaemon that checks **only** these two 
 - `com.apple.audio.coreaudiod` — CoreAudio (`coreaudiod`)
 - `com.apple.bluetoothd` — Bluetooth (`bluetoothd`)
 
-If either service is disabled, unloaded, or its process is absent, the watchdog re-enables/loads and starts that specific service. It does not reboot macOS, touch Wi-Fi/VPN/network services, reload kexts, or restart unrelated processes.
+If either service is disabled, unloaded, or its process is absent, the watchdog re-enables/loads and starts that specific service. It does not reboot macOS, touch Wi-Fi/VPN/network services, reload kexts, or restart unrelated processes. This is only a launchd-process watchdog: it cannot repair a Realtek USB controller, correct a USB port map, or reload Bluetooth firmware after a controller-level failure. For the Vostro 3520 RTL8821C USB-map repair, see the repository README section “Bluetooth connection stability”.
 
 ## Install
 
