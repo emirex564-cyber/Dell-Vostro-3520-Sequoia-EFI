@@ -14,8 +14,8 @@ from pathlib import Path
 
 script = Path(sys.argv[1]).read_text(encoding="utf-8")
 checks = [
-    'diskutil", "apfs", "list", "-plist"',
-    'diskutil", "list", "-plist"',
+    'plist_command(["apfs", "list", "-plist"])',
+    'plist_command(["list", "-plist"])',
     'BACKUP_DIR="/Users/Shared/Dell-Vostro-3520-EFI-Backup-$STAMP"',
     'system_profiler SPUSBDataType',
     '0x0bda',
