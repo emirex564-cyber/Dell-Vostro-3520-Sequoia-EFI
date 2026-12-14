@@ -21,7 +21,12 @@ with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
             sys.exit("Invalid file path.")
         dest = tree / rel
         dest.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(source / rel, dest)
+        # UTBMap is a codeless, model-specific map maintained in this repository.
+        # All other EFI payload files still come from the verified local source EFI.
+        source_file = (here / "EFI" / rel
+                       if name == "OC/Kexts/UTBMap.kext/Contents/Info.plist"
+                       else source / rel)
+        shutil.copyfile(source_file, dest)
         if hashlib.sha256(dest.read_bytes()).hexdigest() != expected:
             sys.exit(f"Version mismatch: {rel}")
     shutil.copyfile(here / "EFI/OC/config.plist", tree / "OC/config.plist")

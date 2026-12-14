@@ -794,9 +794,9 @@
 				<key>Arch</key>
 				<string>Any</string>
 				<key>BundlePath</key>
-				<string>UTBDefault.kext</string>
+				<string>UTBMap.kext</string>
 				<key>Comment</key>
-				<string></string>
+				<string>Vostro 3520 map: HS10 internal RTL8821C Bluetooth (0BDA:C829)</string>
 				<key>Enabled</key>
 				<true/>
 				<key>ExecutablePath</key>
@@ -1550,6 +1550,8 @@
 				<data>
 				AAAAAAAAAAAAAAAAAAA=
 				</data>
+				<key>bluetoothHostControllerSwitchBehavior</key>
+				<string>always</string>
 				<key>boot-args</key>
 				<string>-v debug=0x100 keepsyms=1 -allow3d -disablegfxfirmware -igfxdvmt -btlfxboardid -vi2c-force-polling ctrsmt=full -wex-edp-keep -wex-edp-blank -wex-dell-wm2ppc</string>
 				<key>csr-active-config</key>
@@ -1580,6 +1582,7 @@
 				<string>csr-active-config</string>
 				<string>bluetoothExternalDongleFailed</string>
 				<string>bluetoothInternalControllerInfo</string>
+				<string>bluetoothHostControllerSwitchBehavior</string>
 			</array>
 		</dict>
 		<key>LegacyOverwrite</key>
