@@ -88,8 +88,11 @@ The project owner's current report is that all hardware features are working on 
 │   ├── install.sh
 │   ├── uninstall.sh
 │   └── com.emirex.dell-vostro3520.service-watchdog.plist
+├── efi_creator.py
 ├── prepare-efi.py
 ├── files.json
+├── tests/
+│   └── test_efi_creator.py
 ├── bluetooth-changes.patch
 ├── bluetooth-revision.txt
 ├── .github/
@@ -99,44 +102,52 @@ The project owner's current report is that all hardware features are working on 
 └── README.md
 ```
 
-The repository provides a sanitized OpenCore configuration, a verified-file manifest and an EFI preparation tool. Third-party EFI binaries are not bundled; obtain them separately from authorized sources.
+The repository provides a sanitized OpenCore configuration, a verified-file manifest and an EFI Creator. Third-party EFI binaries are not bundled; provide a matching source EFI and obtain binary components from sources you are authorized to use.
 
-## EFI preparation
+## EFI Creator
 
-### 1. Prepare the required components
+The public EFI Creator builds a new EFI using this project's sanitized OpenCore configuration,
+model-specific USB map, and a source EFI containing the exact binary payloads listed in
+[files.json]. All manifest-listed files are SHA-256 checked before they are copied, including
+the SSDTs, OpenCore drivers and kext payloads. The source config.plist is never copied: the
+creator uses the sanitized repository config, so the author's SMBIOS identifiers and backup
+configs are not propagated.
 
-Download or build the required components using the references below. Arrange them in a single local source EFI directory according to [files.json](files.json).
+**Important distribution note:** this repository does not bundle third-party EFI binaries.
+You must provide a matching source EFI folder or ZIP whose files match files.json. This keeps
+upstream binary licensing and redistribution terms intact. The creator cannot produce a complete
+bootable EFI from the repository alone until a separately licensed template bundle is published.
 
-### 2. Assemble the EFI
+### Build your own EFI
 
-Clone this repository and run the preparation script with Python 3:
+Requirements: Python 3.10+, Git, Make and a C compiler. If macserial is not already installed,
+the creator builds the official OpenCorePkg 1.0.8 macserial utility automatically.
 
 ```bash
-git clone https://github.com/emirex564-cyber/Dell-Vostro-3520-Sequoia-EFI.git
-cd Dell-Vostro-3520-Sequoia-EFI
-python3 prepare-efi.py /path/to/source/EFI /path/to/new/EFI
+python3 efi_creator.py /path/to/EFI.zip ~/Desktop/Vostro3520-Generated/EFI
 ```
 
-The tool checks SHA-256 hashes and creates a new EFI directory. It does not merge multiple source directories or overwrite an existing destination.
+You can also pass an extracted EFI folder instead of a ZIP:
 
-### 3. Configure your personal SMBIOS
+```bash
+python3 efi_creator.py /path/to/source/EFI ~/Desktop/Vostro3520-Generated/EFI
+```
 
-Before booting, open the generated `EFI/OC/config.plist` and populate **PlatformInfo → Generic** with your own values for:
+The output directory must not already exist. The creator:
 
-- SystemSerialNumber
-- MLB
-- SystemUUID
-- ROM (six bytes)
+- Copies the manifest-listed OpenCore files, SSDTs, kexts and drivers.
+- Uses this repository's sanitized config.plist and Vostro 3520 UTBMap.kext.
+- Generates a fresh SystemSerialNumber and matching MLB with OpenCorePkg macserial.
+- Generates a fresh SystemUUID and six-byte ROM.
+- Refuses mismatched source files and refuses to overwrite an existing output.
 
-Use the configured `MacBookPro16,2` SMBIOS. Never publish your personal SMBIOS values.
+The SMBIOS product remains MacBookPro16,2, as configured for this EFI. These are generated
+identifiers, not Apple-issued hardware serials; uniqueness against every existing Apple device
+cannot be guaranteed. The ROM is random rather than the laptop's physical NIC MAC, so Apple
+iMessage/FaceTime services are not guaranteed. Keep each generated EFI private and do not share
+its SMBIOS values.
 
-### 4. Test before replacing your existing EFI
-
-Back up your working EFI and important data. Test the new configuration from a USB drive first. Install the required system-side graphics and audio components as appropriate for your configuration.
-
-> [!IMPORTANT]
-> Do not assume this configuration will work unchanged on other Dell models or Vostro 3520 hardware variants. macOS updates may affect patched components.
-
+prepare-efi.py remains as a compatibility entry point and runs the same creator.
 ## Bluetooth connection stability
 
 The RTL8821C Bluetooth radio is a separate internal USB device (`0BDA:C829`). This repository

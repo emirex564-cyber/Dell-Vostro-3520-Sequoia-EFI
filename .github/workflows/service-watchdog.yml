@@ -8,6 +8,8 @@ on:
       - 'EFI/OC/Kexts/UTBMap.kext/**'
       - 'files.json'
       - 'prepare-efi.py'
+      - 'efi_creator.py'
+      - 'tests/**'
       - 'README.md'
       - '.github/workflows/service-watchdog.yml'
   pull_request:
@@ -17,6 +19,8 @@ on:
       - 'EFI/OC/Kexts/UTBMap.kext/**'
       - 'files.json'
       - 'prepare-efi.py'
+      - 'efi_creator.py'
+      - 'tests/**'
       - 'README.md'
       - '.github/workflows/service-watchdog.yml'
 
@@ -33,3 +37,6 @@ jobs:
           persist-credentials: false
       - name: Validate watchdog, Bluetooth USB map and OpenCore config
         run: bash service-watchdog/tests/test-static.sh
+
+      - name: Test EFI Creator
+        run: python3 tests/test_efi_creator.py
