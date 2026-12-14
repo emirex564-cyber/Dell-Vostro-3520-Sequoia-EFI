@@ -60,6 +60,7 @@ The project owner's current report is that all hardware features are working on 
 | Battery status and power management | ✅ Working |
 | Sleep and wake | ✅ Working |
 | Internal storage | ✅ Working |
+| HDMI GRAPHICS AND SOUND NOT WORKING | ❌ Not Working |
 
 > [!NOTE]
 > The compatibility table reflects the owner's report for their own machine, not an independent certification or a guarantee for every Vostro 3520 configuration. GPU acceleration benchmarks, individual port tests and other hardware variants have not been independently verified.
