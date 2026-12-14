@@ -6,6 +6,7 @@ bash -n "$ROOT/watchdog.sh"
 bash -n "$ROOT/install.sh"
 bash -n "$ROOT/uninstall.sh"
 bash -n "$ROOT/install-bluetooth-usb-map.sh"
+bash -n "$ROOT/collect-bluetooth-diagnostics.sh"
 
 
 python3 - "$ROOT/install-bluetooth-usb-map.sh" <<'PY'
@@ -13,6 +14,15 @@ import sys
 from pathlib import Path
 
 script = Path(sys.argv[1]).read_text(encoding="utf-8")
+diagnostic = (Path(sys.argv[1]).parent / "collect-bluetooth-diagnostics.sh").read_text(encoding="utf-8")
+assert "log show --last 7d" in diagnostic
+assert "SPBluetoothDataType" in diagnostic
+assert "IOUSB" in diagnostic
+assert "launchctl print system/com.apple.bluetoothd" in diagnostic
+assert "DIAGNOSTICS COMPLETE" in diagnostic
+for forbidden in ("launchctl kickstart", "launchctl bootout", "diskutil mount", "killall", "pkill"):
+    assert forbidden not in diagnostic, f"Diagnostic collector must be read-only: {forbidden}"
+
 checks = [
     'plist_command(["apfs", "list", "-plist"])',
     'plist_command(["list", "-plist"])',

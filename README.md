@@ -173,6 +173,12 @@ The OpenCore NVRAM configuration sets these controller-selection defaults:
 Restart macOS after applying the change. This is an EFI-level repair; the separate service watchdog
 only restarts the `bluetoothd` process and cannot repair a failed USB controller or firmware upload.
 
+If Bluetooth drops out again, collect evidence before attempting another restart:
+run `sudo bash collect-bluetooth-diagnostics.sh` from the `service-watchdog/` folder.
+The read-only collector gathers the last 7 days of Bluetooth/USB/launchd logs and current
+hardware/service state into a ZIP under `/Users/Shared`. See
+[service-watchdog/README.md](service-watchdog/README.md#collect-diagnostics-before-changing-anything).
+
 ## Automatic audio and Bluetooth service recovery
 
 The optional `service-watchdog/` package restores only the two services used by this laptop's audio and Bluetooth stacks:
