@@ -14,6 +14,9 @@ with tempfile.TemporaryDirectory() as td:
   path=(source/'OC/Kexts')/(name+'.kext')
   shutil.copytree(path,oc/'Kexts'/path.name)
  template=plistlib.loads((repo/'EFI/OC/config.plist').read_bytes())
+ for key in ('PciRoot(0x0)/Pci(0x2,0x0)', 'PciRoot(0x0)/Pci(0x1F,0x3)'):
+  template['DeviceProperties']['Add'].setdefault(key,{})['hda-gfx']=b'onboard-1\0'
+ expected=plistlib.loads(plistlib.dumps(template))
  args=template['NVRAM']['Add']['7C436110-AB2A-4BBB-A880-FE41995C9F82']
  args['boot-args']+=' -wex-edp-blank'
  (oc/'config.plist').write_bytes(plistlib.dumps(template))
@@ -31,7 +34,7 @@ with tempfile.TemporaryDirectory() as td:
  run('install',False,True)
  assert digest()==before
  run('install')
- assert plistlib.loads((oc/'config.plist').read_bytes())==plistlib.loads((repo/'EFI/OC/config.plist').read_bytes())
+ assert plistlib.loads((oc/'config.plist').read_bytes())==expected
  run('install')
  cfg=oc/'config.plist'
  normal=cfg.read_bytes()

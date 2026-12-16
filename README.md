@@ -1,15 +1,15 @@
 <div align="center">
 
-# Dell Vostro 3520 — macOS Sequoia
+# Dell Vostro 3520 — macOS Tahoe
 
 ### They said it was impossible. I made it possible.
 
-**12th Gen Intel · Alder Lake · OpenCore · macOS 15**
+**12th Gen Intel · Alder Lake · OpenCore · macOS 26**
 
-![macOS](https://img.shields.io/badge/macOS-Sequoia_15-000000?style=for-the-badge&logo=apple&logoColor=white)
+![macOS](https://img.shields.io/badge/macOS-Tahoe_26-000000?style=for-the-badge&logo=apple&logoColor=white)
 ![Intel](https://img.shields.io/badge/Intel-Core_i5--1235U-0071C5?style=for-the-badge&logo=intel&logoColor=white)
 ![OpenCore](https://img.shields.io/badge/Bootloader-OpenCore-24292F?style=for-the-badge)
-![Status](https://img.shields.io/badge/Vostro_v2.5-HDMI_experimental-DA9325?style=for-the-badge)
+![Status](https://img.shields.io/badge/Vostro_v2.6-Internal_display-DA9325?style=for-the-badge)
 
 **OpenCore for the Dell Vostro 3520 with Intel UHD 4628 graphics, Cirrus CS8409 audio and Realtek wireless hardware.**
 
@@ -19,25 +19,11 @@
 
 ---
 
-## v2.5 · Experimental display and Realtek update
+## v2.6 · Internal display
 
-[English instructions](v2.5/README.md) · [Türkçe](v2.5/README.tr.md)
+[English guide](v2.6/README.md) · [Türkçe](v2.6/README.tr.md) · [Download the update](https://github.com/emirex564-cyber/Dell-Vostro-3520-Sequoia-EFI/archive/refs/heads/main.zip)
 
-The EFI template pairs graphics and audio and removes the optional WhateverXe eDP blanking flag. For the experimental Realtek builds add `--drivers /path/to/v2.5/drivers` to the EFI Creator command using the complete installer package. The repository contains the patches and verified hashes. Keep a bootable recovery USB. Do not apply the older installers over v2.5.
-
-## Previous releases
-
-### DellPanel 2.4.1 · Full-screen game workaround
-
-[Download the patch and SHA-256 checksum](https://github.com/emirex564-cyber/Dell-Vostro-3520-Sequoia-EFI/releases/tag/v2.4.1) · [Source and instructions](v2.4.1/)
-
-Install **after v2.4**. Extract DellPanel-2.4.1.zip and open `Install.command`. The small overlay stays active on the internal display across apps and Spaces. This may increase battery use. Minecraft and exclusive full-screen games still need testing on the Dell. Open `Restore-2.4.command` to return to the previous helper.
-
-## Vostro All-in-one Installer v2.4
-
-[Türkçe kurulum kılavuzu](README.tr.md)
-
-[Download v2.4 and the SHA-256 checksum](https://github.com/emirex564-cyber/Dell-Vostro-3520-Sequoia-EFI/releases/tag/v2.4) · [Installer sources](v2.4/)
+The owner reports macOS Tahoe 26.7.4. Hardware validation is pending. EFI Creator now uses a template without HDMI pairing. For existing installations, extract the archive and open **v2.6/Remove-HDMI.command** on the Dell. Keep a bootable USB EFI. Older installers may restore unwanted routing. Existing wireless drivers are preserved.
 
 ### Fixes confirmed on the owner’s Vostro
 
@@ -46,26 +32,9 @@ Install **after v2.4**. Extract DellPanel-2.4.1.zip and open `Install.command`. 
 - **Internal speakers** — the XeSpeakers package permissions were corrected. The internal output now appears in Sound settings.
 - **Full-screen video blackout** — the owner confirmed the DellPanel workaround stopped the screen going black when playback controls disappear. The helper adds a tiny click-through overlay while a full-screen window is active. It leaves GPU acceleration enabled.
 
-### Install on Intel Sequoia
+### Legacy Sequoia services
 
-1. Download both release assets. In their folder run `shasum -a 256 -c Vostro-All-in-one-installer-v2.4.zip.sha256`. Extract the full ZIP after verification.
-2. Keep a working USB EFI available. **Run either Install.command or Kur.command once. Each edits the internal OpenCore configuration.** It backs up the current plist in `EFI/OC/Vostro-HDMI-2.3/before`, pairs the graphics and audio devices using `hda-gfx`, and installs a per-user HDMI audio helper. Restart with the TV connected. Use `Restore-HDMI.command` to remove this helper and restore the matching previous configuration.
-3. DellPanel starts automatically. To remove it run `bash Fullscreen.command remove` in the package folder.
-
-### HDMI and Android TV — experimental
-
-| File | What it does |
-| --- | --- |
-| HDMI-Detect.command | Requests a fresh display probe from Intel framebuffers and saves a report. |
-| HDMI-Status.command | Reports external screens, HDMI audio availability and driver information on the Desktop. |
-| HDMI-1080p.command | Requests 1920×1080 at 59.94 or 60 Hz on a single active extended display if advertised. |
-| TV-Cast.command | Looks for Google Cast and AirPlay announcements for eight seconds, then exits. |
-
-The audio helper selects a single available HDMI output. A working video link and a CoreAudio HDMI device still depend on the driver. **Picture, sound and hot-plug on this laptop await hardware confirmation.** For Chrome, allow Local Network access and grant Screen & System Audio Recording for desktop casting. macOS Screen Mirroring requires an AirPlay receiver. [Google Cast troubleshooting](https://support.google.com/chromecast/answer/3249268) · [Apple AirPlay help](https://support.apple.com/en-us/102587)
-
-### Vostro Services
-
-Both installers include DellPanel, the watchdog, Wi-Fi recovery, Bluetooth audio and Attesor. TV discovery is optional and never blocks installation. Only the separate legacy `Vostro-Services.command` disables automatic updates and offers the ARM cache download.
+The following notes describe the older packages. They are not installed by the v2.6 update.
 
 ### Included services
 
@@ -109,7 +78,7 @@ This is not a generic Alder Lake EFI. It is tailored to the hardware configurati
 | Internal display | NCP005F |
 | Bluetooth | Realtek — `0BDA:C829` |
 | Audio controller | Cirrus Logic CS8409 — `1013:8409` |
-| Operating system | macOS Sequoia 15 |
+| Operating system | macOS Tahoe 26.7.4 (owner report) |
 | Bootloader | OpenCore |
 | SMBIOS | MacBookPro16,2 |
 
@@ -119,7 +88,7 @@ These results apply to the owner’s laptop. External display and casting suppor
 
 | Feature | Status |
 | :--- | :--- |
-| macOS Sequoia boot and desktop | ✅ Working |
+| macOS Tahoe boot and desktop | Owner reports upgrade |
 | Intel integrated graphics and internal display | ✅ Working |
 | Display brightness controls | ✅ Working |
 | Internal speakers and audio | ✅ Working |
@@ -133,7 +102,6 @@ These results apply to the owner’s laptop. External display and casting suppor
 | Sleep and wake | ✅ Working |
 | Internal storage | ✅ Working |
 | Full-screen video | ⚠️ Browser playback works. Games and iPhone mirroring can black out |
-| HDMI picture and audio | ⚠️ Picture works when connected before boot. Hot-plug, internal display recovery and HDMI audio remain unresolved |
 | Google Cast and AirPlay | ⚠️ Discovery tool included. Streaming awaits retest |
 
 > [!NOTE]
