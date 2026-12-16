@@ -28,11 +28,11 @@ jobs:
         run: |
           brew install blacktop/tap/ipsw
           cp "$(command -v ipsw)" package/bin/ipsw
-          lipo -verify_arch x86_64 package/bin/ipsw
+          lipo package/bin/ipsw -verify_arch x86_64
       - name: Package and verify
         run: |
           cp service-helper/*.sh service-helper/*.md package/
-          for f in audio-helper attesor attesor-shim ipsw; do lipo -verify_arch x86_64 "package/bin/$f"; done
+          for f in audio-helper attesor attesor-shim ipsw; do lipo "package/bin/$f" -verify_arch x86_64; done
           ditto -c -k --keepParent package Vostro-Services-x86_64.zip
           shasum -a 256 Vostro-Services-x86_64.zip > Vostro-Services-x86_64.zip.sha256
       - uses: actions/upload-artifact@v4
