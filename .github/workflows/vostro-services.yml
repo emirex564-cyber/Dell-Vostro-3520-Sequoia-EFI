@@ -1,0 +1,43 @@
+name: Build Vostro headless services
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/ota-controls-attesor-integration]
+    paths: ['.github/workflows/vostro-services.yml', 'service-helper/**']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Intel audio helper and validate scripts
+        run: |
+          mkdir -p package/bin
+          for f in service-helper/*.sh; do bash -n "$f"; done
+          swiftc -O -target x86_64-apple-macosx15.0 service-helper/BluetoothAudio.swift -o package/bin/audio-helper
+      - name: Build headless Attesor
+        run: |
+          git clone https://github.com/TheNightlyGod/Attesor.git "$RUNNER_TEMP/attesor"
+          cd "$RUNNER_TEMP/attesor"
+          git rev-parse HEAD > "$GITHUB_WORKSPACE/package/ATTESOR-REVISION"
+          PREFIX="$GITHUB_WORKSPACE/package/bin" bash scripts/install.sh
+          cp LICENSE NOTICE "$GITHUB_WORKSPACE/package/"
+          cp scripts/fetch-sysroot.sh "$GITHUB_WORKSPACE/package/bin/"
+      - name: Bundle IPSW extraction tool
+        run: |
+          brew install blacktop/tap/ipsw
+          cp "$(command -v ipsw)" package/bin/ipsw
+          lipo package/bin/ipsw -verify_arch x86_64
+      - name: Package and verify
+        run: |
+          cp service-helper/*.sh service-helper/*.md package/
+          for f in audio-helper attesor attesor-shim ipsw; do lipo "package/bin/$f" -verify_arch x86_64; done
+          ditto -c -k --keepParent package Vostro-Services-x86_64.zip
+          shasum -a 256 Vostro-Services-x86_64.zip > Vostro-Services-x86_64.zip.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Vostro-Services-x86_64
+          path: |
+            Vostro-Services-x86_64.zip
+            Vostro-Services-x86_64.zip.sha256
