@@ -19,6 +19,12 @@
 
 ---
 
+## DellPanel 2.4.1 · Full-screen game workaround
+
+[Download the patch and SHA-256 checksum](https://github.com/emirex564-cyber/Dell-Vostro-3520-Sequoia-EFI/releases/tag/v2.4.1) · [Source and instructions](v2.4.1/)
+
+Install **after v2.4**. Extract DellPanel-2.4.1.zip and open `Install.command`. The small overlay stays active on the internal display across apps and Spaces. This may increase battery use. Minecraft and exclusive full-screen games still need testing on the Dell. Open `Restore-2.4.command` to return to the previous helper.
+
 ## Vostro All-in-one Installer v2.4
 
 [Türkçe kurulum kılavuzu](README.tr.md)

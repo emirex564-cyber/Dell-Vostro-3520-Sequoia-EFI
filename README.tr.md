@@ -1,3 +1,9 @@
+## DellPanel 2.4.1 · Tam ekran oyun yaması
+
+[Yamayı indir](https://github.com/emirex564-cyber/Dell-Vostro-3520-Sequoia-EFI/releases/tag/v2.4.1) · [Türkçe yönergeler](v2.4.1/README.tr.md)
+
+v2.4 kurulumundan sonra ZIP’i çıkarıp `Install.command` dosyasını aç. Minecraft’ta sonuç henüz doğrulanmadı. Önceki sürüme dönmek için `Restore-2.4.command` dosyasını aç.
+
 # Vostro All-in-one Installer v2.4 • Intel Sequoia • Deneysel HDMI desteği
 
 1. Çalışan USB OpenCore kopyanızı hazır tutun. Arşivin tamamını çıkartın. Dell'in Sequoia masaüstünde Install.command veya Kur.command dosyalarından yalnızca birini açın. Terminal sorarsa yönetici parolanızı girin. Kurulum mevcut dahili EFI/OC/config.plist içinde Intel grafik ve ses denetleyicisine aynı hda-gfx değerini ekler. Önceki dosya EFI/OC/Vostro-HDMI-2.3/before içindedir. Restore-HDMI.command bu değişikliği ve HDMI kullanıcı yardımcısını kaldırır. Arada yapılandırma değişmişse geri alma dosyanın üzerine yazmaz.
