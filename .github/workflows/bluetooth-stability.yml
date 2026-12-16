@@ -50,7 +50,7 @@ jobs:
           mkdir -p output
           cp -R rtl-source/RealtekBluetoothFirmware.kext output/RTL8821C-Dell.kext
           plutil -lint output/RTL8821C-Dell.kext/Contents/Info.plist
-          lipo -verify_arch x86_64 output/RTL8821C-Dell.kext/Contents/MacOS/RealtekBluetoothFirmware
+          lipo output/RTL8821C-Dell.kext/Contents/MacOS/RealtekBluetoothFirmware -verify_arch x86_64
           cp bluetooth-stability.patch output/
           printf '%s\n' 'Experimental: firmware initialization timing only; runtime disconnect and sleep/wake require hardware testing. Back up EFI before replacing the kext.' > output/TESTING.txt
       - uses: actions/upload-artifact@v4
