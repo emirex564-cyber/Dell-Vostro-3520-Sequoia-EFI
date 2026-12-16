@@ -22,21 +22,7 @@ if [[ ! -f "$SCRIPT_DIR/watchdog.sh" || ! -f "$PLIST_SOURCE" ]]; then
     exit 1
 fi
 
-# Keep a copy on the requested EFI volume, but never modify EFI/OC or config.plist.
-if [[ -d "$EFI_VOLUME/EFI/OC" ]]; then
-    if [[ "$SCRIPT_DIR" != "$EFI_COPY" ]]; then
-        if /bin/mkdir -p "$EFI_COPY" && /usr/bin/ditto "$SCRIPT_DIR" "$EFI_COPY"; then
-            echo "Package copy saved to: $EFI_COPY"
-        else
-            echo "WARNING: could not copy the package to $EFI_COPY; continuing with macOS installation." >&2
-        fi
-    else
-        echo "Running from the EFI backup copy; no second copy was needed."
-    fi
-else
-    echo "EFI volume not detected at $EFI_VOLUME (expected EFI/OC); skipping EFI copy."
-fi
-
+# Install on macOS only; never copy to EFI.
 /usr/bin/install -d -o root -g wheel -m 755 "$INSTALL_DIR"
 /usr/bin/install -o root -g wheel -m 755 \
     "$SCRIPT_DIR/watchdog.sh" "$INSTALL_DIR/watchdog.sh"
