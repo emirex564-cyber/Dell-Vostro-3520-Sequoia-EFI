@@ -5,7 +5,7 @@ on:
     branches: [main, feature/ota-controls-attesor-integration]
     paths: ['.github/workflows/vostro-services.yml', 'service-helper/**', 'service-watchdog/**']
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: macos-15-intel
@@ -43,3 +43,9 @@ jobs:
           path: |
             Vostro-Services-x86_64.zip
             Vostro-Services-x86_64.zip.sha256
+      - name: Publish versioned experimental release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="vostro-services-${GITHUB_SHA:0:12}"
+          gh release create "$tag" Vostro-Services-x86_64.zip Vostro-Services-x86_64.zip.sha256 --target "$GITHUB_SHA" --title "Vostro Services Intel — $tag" --prerelease --notes "Install after macOS Sequoia is running. Extract ZIP and run bash install-vostro-services.sh from the extracted package directory. No EFI changes. Experimental hardware recovery and ARM64 compatibility; not hardware validated."
