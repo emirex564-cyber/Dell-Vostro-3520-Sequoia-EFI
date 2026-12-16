@@ -2,8 +2,8 @@ name: Build Vostro headless services
 on:
   workflow_dispatch:
   push:
-    branches: [feature/ota-controls-attesor-integration]
-    paths: ['.github/workflows/vostro-services.yml', 'service-helper/**']
+    branches: [main, feature/ota-controls-attesor-integration]
+    paths: ['.github/workflows/vostro-services.yml', 'service-helper/**', 'service-watchdog/**']
 permissions:
   contents: read
 jobs:
@@ -31,7 +31,9 @@ jobs:
           lipo package/bin/ipsw -verify_arch x86_64
       - name: Package and verify
         run: |
-          cp service-helper/*.sh service-helper/*.md package/
+          cp -R service-helper service-watchdog package/
+          cp service-helper/install-vostro-services.sh package/
+          chmod +x package/install-vostro-services.sh
           for f in audio-helper attesor attesor-shim ipsw; do lipo "package/bin/$f" -verify_arch x86_64; done
           ditto -c -k --keepParent package Vostro-Services-x86_64.zip
           shasum -a 256 Vostro-Services-x86_64.zip > Vostro-Services-x86_64.zip.sha256
