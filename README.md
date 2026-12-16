@@ -19,6 +19,47 @@
 
 ---
 
+## After installing macOS — Vostro Services (recommended)
+
+Once macOS Sequoia boots successfully on your Dell Vostro 3520, install the optional **Vostro Services** package. This is a post-install package, not an EFI or macOS installer.
+
+### Download and install
+
+1. Open [Releases](https://github.com/emirex564-cyber/Dell-Vostro-3520-Sequoia-EFI/releases) and select the newest successful **Vostro Services Intel** prerelease.
+2. Download `Vostro-Services-x86_64.zip` and its SHA-256 checksum. Do not download the GitHub source-code ZIP instead.
+3. In Terminal, verify the download from the folder containing both files: `shasum -a 256 -c Vostro-Services-x86_64.zip.sha256`.
+4. Extract the ZIP, open Terminal in the extracted package folder and run:
+
+```bash
+bash install-vostro-services.sh
+```
+
+Run as your logged-in user, not with sudo; the installer requests administrator privileges for system services. Keep your EFI backup. No EFI modifications are intended. The package uses prebuilt Intel binaries; no separate Rust, Cargo, Homebrew, Xcode or Attesor GUI installation is intended.
+
+### Included services
+
+| Component | Purpose |
+| --- | --- |
+| Service watchdog | Restarts missing coreaudiod and bluetoothd services |
+| Wi-Fi recovery | Attempts to restore connectivity by cycling Wi-Fi after repeated failed probes |
+| Bluetooth audio helper | Reapplies the existing output volume on detected Bluetooth playback transitions |
+| OTA preferences | Disables automatic macOS update checks, downloads and installation preferences |
+| Attesor headless | Experimental ARM64 app translation using prebuilt Intel binaries |
+
+### ARM64 applications
+
+The installer offers to download the Apple ARM64 shared cache (several GB). Internet access and sufficient disk space are required. Enter the path to a trusted ARM64-only app when prompted; the installer creates a separate wrapped copy in `~/Applications/Vostro ARM64`. Open that copy in Finder. Original apps are preserved. Universal apps do not need this step. Arbitrary unwrapped ARM64 apps are not intercepted automatically. GPU translation is disabled by default for this laptop; compatibility is not guaranteed.
+
+### Troubleshooting and removal
+
+Check system services with `sudo launchctl print system/com.emirex.dell-vostro3520.service-watchdog` and `sudo launchctl print system/com.emirex.vostro.wifi-recovery`. Check the audio agent with `launchctl print gui/$(id -u)/com.emirex.vostro.bluetooth-audio`.
+
+From the extracted package, use `sudo bash service-helper/wifi-recovery.sh uninstall`, `bash service-helper/audio-install.sh uninstall` or `sudo bash service-helper/ota-preferences.sh enable` to remove the corresponding helper or restore recorded update preferences. Manual macOS updates remain possible; critical security/system data updates are not intentionally disabled.
+
+**Experimental:** successful CI builds do not establish hardware stability. Wi-Fi recovery can briefly interrupt connections; Bluetooth silence during continuous playback may not be detected. If no Vostro Services prerelease is visible yet, wait for a successful [Actions build](https://github.com/emirex564-cyber/Dell-Vostro-3520-Sequoia-EFI/actions). Do not substitute an older incomplete artifact.
+
+---
+
 ## About this project
 
 The Dell Vostro 3520 is a challenging platform for Hackintosh development, particularly because its 12th-generation Intel integrated graphics are not natively supported by macOS.
