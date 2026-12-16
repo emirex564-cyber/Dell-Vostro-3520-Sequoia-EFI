@@ -5,7 +5,7 @@ set -euo pipefail
 [[ $(uname -s) == Darwin ]] || { echo 'macOS only' >&2; exit 1; }
 [[ ${EUID:-999} == 0 ]] || { echo "Use sudo: sudo bash $0 disable|enable|status" >&2; exit 1; }
 PREF=/Library/Preferences/com.apple.SoftwareUpdate
-BACKUP=/var/db/com.emirex.vostro.softwareupdate-backup.plist
+BACKUP=/var/db/com.emirex.vostro.softwareupdate-backup.txt
 keys=(AutomaticCheckEnabled AutomaticDownload AutomaticallyInstallMacOSUpdates AutomaticallyInstallAppUpdates)
 status() {
   for key in "${keys[@]}"; do
@@ -18,18 +18,14 @@ status() {
 disable() {
   if [[ ! -e "$BACKUP" ]]; then
     /bin/mkdir -p /var/db
-    /usr/bin/python3 - "$PREF" "$BACKUP" <<'PY'
-import os, plistlib, subprocess, sys
-source, output = sys.argv[1:]
-keys = ["AutomaticCheckEnabled","AutomaticDownload","AutomaticallyInstallMacOSUpdates","AutomaticallyInstallAppUpdates"]
-values = {}
-for key in keys:
-    run = subprocess.run(["/usr/bin/defaults","read",source,key],capture_output=True,text=True)
-    values[key] = None if run.returncode else run.stdout.strip()
-with open(output, "wb") as stream:
-    plistlib.dump(values,stream)
-os.chmod(output,0o600)
-PY
+    umask 077
+    tmp=$(mktemp "${BACKUP}.XXXXXX")
+    for key in "${keys[@]}"; do
+      value=$(/usr/bin/defaults read "$PREF" "$key" 2>/dev/null) || value=unset
+      case "$value" in 1|0|unset) ;; *) rm -f "$tmp"; exit 1;; esac
+      printf '%s=%s\n' "$key" "$value" >> "$tmp"
+    done
+    mv "$tmp" "$BACKUP"
   fi
   for key in "${keys[@]}"; do
     /usr/bin/defaults write "$PREF" "$key" -bool false
@@ -44,16 +40,14 @@ enable() {
     echo 'No earlier state recorded: refusing to guess prior update preferences.' >&2
     exit 1
   fi
-  /usr/bin/python3 - "$PREF" "$BACKUP" <<'PY'
-import plistlib, subprocess, sys
-source, backup = sys.argv[1:]
-with open(backup,"rb") as stream: settings=plistlib.load(stream)
-for key,value in settings.items():
-    if value is None:
-        subprocess.run(["/usr/bin/defaults","delete",source,key],check=False,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
-    else:
-        subprocess.run(["/usr/bin/defaults","write",source,key,"-bool","true" if value.lower() in ("1","yes","true") else "false"],check=True)
-PY
+  for key in "${keys[@]}"; do
+    value=$(sed -n "s/^$key=//p" "$BACKUP")
+    case "$value" in
+      unset) /usr/bin/defaults delete "$PREF" "$key" 2>/dev/null || true ;;
+      1|0) /usr/bin/defaults write "$PREF" "$key" -bool "$value" ;;
+      *) echo "Invalid backup"; exit 1 ;;
+    esac
+  done
   /usr/bin/killall cfprefsd 2>/dev/null || true
   echo "Restored pre-disable preferences. Backup preserved: $BACKUP"
   status
