@@ -1,0 +1,60 @@
+name: RTL8821C Bluetooth stability build
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/bluetooth-stability.yml'
+      - 'bluetooth-changes.patch'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Yangcheng811/RealtekBluetoothFirmware-RTL8821C
+          ref: 1ba52aed3c0b9bb6dd2458c411c6128aa534c3f9
+          path: rtl-source
+          persist-credentials: false
+      - name: Apply Dell patch and bounded HCI timing changes
+        shell: bash
+        run: |
+          set -euo pipefail
+          git -C rtl-source apply --check "$GITHUB_WORKSPACE/bluetooth-changes.patch"
+          git -C rtl-source apply "$GITHUB_WORKSPACE/bluetooth-changes.patch"
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('rtl-source/RealtekBluetoothFirmware.hpp')
+          s = p.read_text()
+          for old, new in [
+              ('kHCICommandTimeoutMs       = 2000,', 'kHCICommandTimeoutMs       = 5000,'),
+              ('kUSBResetDelayMs           = 200,', 'kUSBResetDelayMs           = 500,'),
+              ('kDropFirmwareDelayMs       = 200,', 'kDropFirmwareDelayMs       = 500,'),
+          ]:
+              assert s.count(old) == 1, old
+              s = s.replace(old, new)
+          p.write_text(s)
+          PY
+          git -C rtl-source diff --check
+          git -C rtl-source diff > bluetooth-stability.patch
+      - name: Build and validate Intel kext
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash rtl-source/build.sh
+          mkdir -p output
+          cp -R rtl-source/RealtekBluetoothFirmware.kext output/RTL8821C-Dell.kext
+          plutil -lint output/RTL8821C-Dell.kext/Contents/Info.plist
+          lipo -verify_arch x86_64 output/RTL8821C-Dell.kext/Contents/MacOS/RealtekBluetoothFirmware
+          cp bluetooth-stability.patch output/
+          printf '%s\n' 'Experimental: firmware initialization timing only; runtime disconnect and sleep/wake require hardware testing. Back up EFI before replacing the kext.' > output/TESTING.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RTL8821C-Dell-experimental
+          path: output/
+          if-no-files-found: error
