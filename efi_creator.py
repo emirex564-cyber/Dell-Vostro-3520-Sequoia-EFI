@@ -213,6 +213,19 @@ def create_efi(source_path: Path, target: Path, repo_root: Path,
                 destination.chmod(mode or 0o644)
                 copied += 1
 
+            # The V12 patches are specific to the stock Dell graphics binary.
+            graphics = [x for x in config["Kernel"].get("Patch", []) if x.get("Enabled") and x.get("Identifier") == "org.b00t0x.WhateverXe"]
+            if graphics:
+                image = (tree / "OC/Kexts/WhateverXe.kext/Contents/MacOS/WhateverXe").read_bytes()
+                if len(graphics) != 8:
+                    raise CreatorError("Expected eight V12 Dell graphics patches")
+                for patch in graphics:
+                    if image.count(patch["Find"]) != 1 or patch["MaxKernel"] != "25.99.99":
+                        raise CreatorError("V12 binary mismatch: " + patch["Comment"])
+                    image = image.replace(patch["Find"], patch["Replace"])
+                for name in ("WhateverXe.kext", "CS8409HDA.kext", "RTL88WiFi.kext"):
+                    if not any(x["BundlePath"] == name and x["Enabled"] and x["MaxKernel"] == "25.99.99" for x in config["Kernel"]["Add"]):
+                        raise CreatorError("Missing Tahoe profile for " + name)
             identifiers = generate_smbios(find_or_build_macserial(macserial_arg, temp_root), product_name)
             generic.update(identifiers)
             config_path = tree / "OC" / "config.plist"

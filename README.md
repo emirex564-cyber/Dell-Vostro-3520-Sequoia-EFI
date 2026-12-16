@@ -9,7 +9,7 @@
 ![macOS](https://img.shields.io/badge/macOS-Tahoe_26-000000?style=for-the-badge&logo=apple&logoColor=white)
 ![Intel](https://img.shields.io/badge/Intel-Core_i5--1235U-0071C5?style=for-the-badge&logo=intel&logoColor=white)
 ![OpenCore](https://img.shields.io/badge/Bootloader-OpenCore-24292F?style=for-the-badge)
-![Status](https://img.shields.io/badge/Vostro_v2.6-Internal_display-DA9325?style=for-the-badge)
+![Status](https://img.shields.io/badge/Vostro_v2.8-Internal_display-DA9325?style=for-the-badge)
 
 **OpenCore for the Dell Vostro 3520 with Intel UHD 4628 graphics, Cirrus CS8409 audio and Realtek wireless hardware.**
 
@@ -19,11 +19,13 @@
 
 ---
 
-## v2.6 · Internal display
+## Vostro All-in-One Installer 2.8
 
-[English guide](v2.6/README.md) · [Türkçe](v2.6/README.tr.md) · [Download the update](https://github.com/emirex564-cyber/Dell-Vostro-3520-Sequoia-EFI/archive/refs/heads/main.zip)
+**Install macOS Sequoia first, verify that it boots, then upgrade to macOS Tahoe 26.7.4.** This is the recommended path for this build. Already on Tahoe? Keep your current installation.
 
-The owner reports macOS Tahoe 26.7.4. Hardware validation is pending. EFI Creator now uses a template without HDMI pairing. For existing installations, extract the archive and open **v2.6/Remove-HDMI.command** on the Dell. Keep a bootable USB EFI. Older installers may restore unwanted routing. Existing wireless drivers are preserved.
+[Download the installer, EFI Creator and sanitized EFI template](https://github.com/emirex564-cyber/Dell-Vostro-3520-Sequoia-EFI/releases/tag/v2.8) · [English guide](v2.8/README.md) · [Türkçe](README.tr.md)
+
+Use the V12-Dell graphics binary. The eight device-specific patches do not match stock WhateverXe 0.9.0. The EFI template keeps the USB profile’s Bluetooth limit unchanged and enables graphics, Wi-Fi and internal audio through Darwin 25. Back up your EFI before upgrading. Hardware verification on Tahoe is pending.
 
 ### Fixes confirmed on the owner’s Vostro
 
@@ -34,7 +36,7 @@ The owner reports macOS Tahoe 26.7.4. Hardware validation is pending. EFI Creato
 
 ### Legacy Sequoia services
 
-The following notes describe the older packages. They are not installed by the v2.6 update.
+The following notes describe the older packages. See the v2.8 guide for the current service selection.
 
 ### Included services
 
