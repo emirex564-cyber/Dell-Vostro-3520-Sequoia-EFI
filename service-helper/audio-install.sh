@@ -9,7 +9,7 @@ domain="gui/$(id -u)"
 case "${1:-install}" in
 install)
  mkdir -p "$dest" "$HOME/Library/LaunchAgents"
- xcrun swiftc -O "$dir/BluetoothAudio.swift" -o "$dest/audio-helper"
+ /usr/bin/install -m 755 "$dir/../bin/audio-helper" "$dest/audio-helper"
  launchctl bootout "$domain/$label" 2>/dev/null || true
  /usr/libexec/PlistBuddy -c Clear "$plist" 2>/dev/null || true
  rm -f "$plist"
