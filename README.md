@@ -9,9 +9,9 @@
 ![macOS](https://img.shields.io/badge/macOS-Sequoia_15-000000?style=for-the-badge&logo=apple&logoColor=white)
 ![Intel](https://img.shields.io/badge/Intel-Core_i5--1235U-0071C5?style=for-the-badge&logo=intel&logoColor=white)
 ![OpenCore](https://img.shields.io/badge/Bootloader-OpenCore-24292F?style=for-the-badge)
-![Status](https://img.shields.io/badge/Owner_tested-All_features_working-2EA44F?style=for-the-badge)
+![Status](https://img.shields.io/badge/Vostro_v2.3-HDMI_experimental-DA9325?style=for-the-badge)
 
-**A fully working Hackintosh on my Dell Vostro 3520, including its challenging Alder Lake graphics, audio and wireless hardware.**
+**OpenCore for the Dell Vostro 3520 with Intel UHD 4628 graphics, Cirrus CS8409 audio and Realtek wireless hardware.**
 
 [Hardware](#hardware-specifications) · [Compatibility](#whats-working) · [Installation](#efi-preparation) · [Bluetooth stability](#bluetooth-connection-stability) · [Service recovery](#automatic-audio-and-bluetooth-service-recovery) · [Windows gaming](#windows-gaming-without-crossover) · [Downloads](https://github.com/emirex564-cyber/Dell-Vostro-3520-Sequoia-EFI/releases)
 
@@ -19,22 +19,37 @@
 
 ---
 
-## After installing macOS — Vostro Services (recommended)
+## Vostro All-in-one Installer v2.3
 
-Once macOS Sequoia boots successfully on your Dell Vostro 3520, install the optional **Vostro Services** package. This is a post-install package, not an EFI or macOS installer.
+[Download v2.3 and the SHA-256 checksum](https://github.com/emirex564-cyber/Dell-Vostro-3520-Sequoia-EFI/releases/tag/v2.3) · [Installer sources](v2.3/)
 
-### Download and install
+### Fixes confirmed on the owner’s Vostro
 
-1. Open [Releases](https://github.com/emirex564-cyber/Dell-Vostro-3520-Sequoia-EFI/releases) and select the newest successful **Vostro Services Intel** prerelease.
-2. Download `Vostro-Services-x86_64.zip` and its SHA-256 checksum. Do not download the GitHub source-code ZIP instead.
-3. In Terminal, verify the download from the folder containing both files: `shasum -a 256 -c Vostro-Services-x86_64.zip.sha256`.
-4. Extract the ZIP, open Terminal in the extracted package folder and run:
+- **Black screen before the desktop** — the V12-Dell framebuffer configuration now matches Intel device 4628. The internal NCP005F panel reaches the Sequoia desktop.
+- **Bluetooth pairing** — the RTL8821C firmware loader was adapted for USB 0BDA:C829. The owner confirmed devices can connect.
+- **Internal speakers** — the XeSpeakers package permissions were corrected. The internal output now appears in Sound settings.
+- **Full-screen video blackout** — the owner confirmed the optional DellPanel workaround stopped the screen going black when playback controls disappear. The helper adds a tiny click-through overlay while a full-screen window is active. It leaves GPU acceleration enabled.
 
-```bash
-bash install-vostro-services.sh
-```
+### Install on Intel Sequoia
 
-Run as your logged-in user, not with sudo; the installer requests administrator privileges for system services. Keep your EFI backup. No EFI modifications are intended. The package uses prebuilt Intel binaries; no separate Rust, Cargo, Homebrew, Xcode or Attesor GUI installation is intended.
+1. Download both release assets. In their folder run `shasum -a 256 -c Vostro-All-in-one-installer-v2.3.zip.sha256`. Extract the full ZIP after verification.
+2. Keep a working USB EFI available. **Kur.command edits the internal OpenCore configuration.** It backs up the current plist in `EFI/OC/Vostro-HDMI-2.3/before`, pairs the graphics and audio devices using `hda-gfx`, and installs a per-user HDMI audio helper. Restart with the TV connected. Use `Geri-Al.command` to remove this helper and restore the matching previous configuration.
+3. For the full-screen video workaround run `Dell-Tam-Ekran.command` separately. To remove it run `bash Dell-Tam-Ekran.command geri` in the package folder.
+
+### HDMI and Android TV — experimental
+
+| File | What it does |
+| --- | --- |
+| HDMI-Algila.command | Requests a fresh display probe from Intel framebuffers and saves a report. |
+| HDMI-Durum.command | Reports external screens, HDMI audio availability and driver information on the Desktop. |
+| HDMI-1080p.command | Requests 1920×1080 at 59.94 or 60 Hz on a single active extended display if advertised. |
+| TV-Yansitma.command | Looks for Google Cast and AirPlay announcements and opens privacy settings. |
+
+The audio helper selects a single available HDMI output. A working video link and a CoreAudio HDMI device still depend on the driver. **Picture, sound and hot-plug on this laptop await hardware confirmation.** For Chrome, allow Local Network access and grant Screen & System Audio Recording for desktop casting. macOS Screen Mirroring requires an AirPlay receiver. [Google Cast troubleshooting](https://support.google.com/chromecast/answer/3249268) · [Apple AirPlay help](https://support.apple.com/en-us/102587)
+
+### Optional Vostro Services
+
+Run `Vostro-Services.command` separately for the original services below. This also changes automatic update preferences and installs Attesor.
 
 ### Included services
 
@@ -84,7 +99,7 @@ This is not a generic Alder Lake EFI. It is tailored to the hardware configurati
 
 ## What's working
 
-The project owner's current report is that all hardware features are working on the tested laptop.
+These results apply to the owner’s laptop. External display and casting support are being tested.
 
 | Feature | Status |
 | :--- | :--- |
@@ -101,7 +116,9 @@ The project owner's current report is that all hardware features are working on 
 | Battery status and power management | ✅ Working |
 | Sleep and wake | ✅ Working |
 | Internal storage | ✅ Working |
-| HDMI GRAPHICS AND SOUND NOT WORKING | ❌ Not Working |
+| Full-screen video | ✅ Owner confirmed with DellPanel |
+| HDMI picture and audio | ⚠️ Previously failed. v2.3 changes await retest |
+| Google Cast and AirPlay | ⚠️ Discovery tool included. Streaming awaits retest |
 
 > [!NOTE]
 > The compatibility table reflects the owner's report for their own machine, not an independent certification or a guarantee for every Vostro 3520 configuration. GPU acceleration benchmarks, individual port tests and other hardware variants have not been independently verified.

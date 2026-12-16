@@ -1,0 +1,17 @@
+Vostro All-in-one Installer v2.3 • Intel Sequoia • Deneysel HDMI desteği
+
+1. Çalışan USB OpenCore kopyanızı hazır tutun. Arşivin tamamını çıkartın. Dell'in Sequoia masaüstünde Kur.command dosyasını açın. Terminal sorarsa yönetici parolanızı girin. Kurulum mevcut dahili EFI/OC/config.plist içinde Intel grafik ve ses denetleyicisine aynı hda-gfx değerini ekler. Önceki dosya EFI/OC/Vostro-HDMI-2.3/before içindedir. Geri-Al.command bu değişikliği ve HDMI kullanıcı yardımcısını kaldırır. Arada yapılandırma değişmişse geri alma dosyanın üzerine yazmaz.
+2. TV'yi açın, doğru HDMI girişini seçin ve kablo takılıyken Dell'i yeniden başlatın. HDMI-Algila.command Intel framebuffer sürücüsüne yeniden algılama isteği yollar. HDMI-Durum.command masaüstüne rapor bırakır. Görüntü karanlıksa ve bir harici ekran algılanmışsa HDMI-1080p.command ile genişletilmiş ekranda 1920×1080 59,94/60 Hz deneyin. Mod listede olmalı. Yansıtma için Sistem Ayarları > Ekranlar bölümünde TV'yi seçin.
+3. Oturumda çalışan yardımcı, CoreAudio'da tek bir aktif HDMI ses aygıtı belirdiğinde onu varsayılan çıkış yapar. Sonradan elle yapılan seçime saygı duyar. Harici ekran sayısı sanal ekranları da içerebilir. Sistemin bildirmediği bir kablo veya ses aygıtı için fiziksel durum belirsizdir. CS8409HDA dahili ses sürücüsüdür. Bu sürüm yeni bir Intel HDMI codec sürücüsü içermez. DVI modunda ses taşınmaz.
+4. TV-Yansitma.command ağda Google Cast ve AirPlay duyurularını arar. TV ile bilgisayarı aynı yerel ağa bağlayın. Android TV'de Google Cast alıcısını açın. Sequoia'da Chrome için Yerel Ağ iznini, tüm ekranı paylaşacaksanız Ekran ve Sistem Sesi Kaydı iznini onaylayın. Chrome'u yeniden başlatıp Yayınla menüsünü kullanın. macOS Denetim Merkezi AirPlay alıcısı gerektirir. Arama sonucu tek başına Chrome'un izin durumunu göstermez.
+5. Vostro-Services.command önceki servis kurucusunu ayrıca çalıştırır. Watchdog, Wi-Fi kurtarma, Bluetooth ses yardımcısı ve Attesor kurulumu yapar, otomatik güncelleme tercihlerini değiştirir. HDMI için bu adım isteğe bağlıdır.
+
+Temel paket: vostro-services-eab69f34262a / Vostro-Services-x86_64.zip
+SHA-256 e7e82c16fc0054d1030073a9b3a225ea57138fbc754d4225e96fbec4e7462648
+Yapılandırma referansı: emirex564-cyber/Dell-Vostro-3520-Sequoia-EFI c54cd177cd1757953db036f40d4d2a02d5c1dbbe
+https://github.com/henriquejsza/VostroXe/blob/main/docs/HDMI.md
+https://github.com/b00t0x/WhateverXe/issues/150
+https://support.google.com/chromecast/answer/3249268
+https://support.apple.com/tr-tr/102587
+
+Tam ekran videoda imleç gizlenince ekran kararıyorsa Dell-Tam-Ekran.command dosyasını ayrıca çalıştırın. Bu yardımcı dahili ekranda tam ekran pencerelerin üzerine tıklamaları geçiren 3×3 noktalık bir katman koyar. Kaldırmak için paket klasöründe bash Dell-Tam-Ekran.command geri çalıştırın.
