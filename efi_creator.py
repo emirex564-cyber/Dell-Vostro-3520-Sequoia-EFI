@@ -149,7 +149,7 @@ def generate_smbios(macserial: Path, product_name: str) -> dict[str, object]:
 
 
 def create_efi(source_path: Path, target: Path, repo_root: Path,
-               macserial_arg: str | None = None) -> dict[str, str]:
+               macserial_arg: str | None = None, drivers: Path | None = None) -> dict[str, str]:
     manifest_path = repo_root / "files.json"
     template_config = repo_root / "EFI" / "OC" / "config.plist"
     utbmap_path = repo_root / "EFI" / UTBMAP_REL
@@ -182,6 +182,11 @@ def create_efi(source_path: Path, target: Path, repo_root: Path,
         with tempfile.TemporaryDirectory(prefix="vostro-efi-build-", dir=str(target.parent)) as temp_name:
             temp_root = Path(temp_name)
             tree = temp_root / "EFI"
+            overrides = {}
+            if drivers is not None:
+                overrides = json.loads((repo_root / "v2.5/drivers.json").read_text())
+                if len(overrides) != 4 or not set(overrides).issubset(manifest):
+                    raise CreatorError("Invalid v2.5 driver manifest")
             copied = 0
             for name, expected in manifest.items():
                 rel = PurePosixPath(name)
@@ -189,7 +194,12 @@ def create_efi(source_path: Path, target: Path, repo_root: Path,
                     raise CreatorError(f"Invalid manifest path: {name}")
                 if not isinstance(expected, str) or not re.fullmatch(r"[0-9a-fA-F]{64}", expected):
                     raise CreatorError(f"Invalid SHA-256 entry for {name}")
-                if name == UTBMAP_REL:
+                if name in overrides:
+                    selected = drivers.joinpath(*rel.parts[2:])
+                    data = selected.read_bytes()
+                    expected = overrides[name]
+                    mode = 0o755 if 'MacOS' in rel.parts else 0o644
+                elif name == UTBMAP_REL:
                     data = utbmap_path.read_bytes()
                     mode = utbmap_path.stat().st_mode & 0o777
                 else:
@@ -239,11 +249,12 @@ def main(argv: list[str] | None = None) -> int:
                         help="New output EFI folder; it must not already exist")
     parser.add_argument("--macserial",
                         help="Path to an existing macserial executable; otherwise official OpenCorePkg is built")
+    parser.add_argument("--drivers", type=Path, help="Extracted v2.5 drivers directory for experimental Wi-Fi and Bluetooth")
     args = parser.parse_args(argv)
     repo_root = Path(__file__).resolve().parent
     try:
         result = create_efi(args.source.expanduser().resolve(),
-                            args.destination.expanduser().resolve(), repo_root, args.macserial)
+                            args.destination.expanduser().resolve(), repo_root, args.macserial, args.drivers)
     except (CreatorError, OSError) as exc:
         print(f"EFI Creator: ERROR: {exc}", file=sys.stderr)
         return 1

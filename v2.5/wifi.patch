@@ -1,0 +1,13 @@
+diff --git a/driver/RTL88WiFi/src/kext/RTL88WiFi.cpp b/driver/RTL88WiFi/src/kext/RTL88WiFi.cpp
+index c8bb8fb..de5f562 100644
+--- a/driver/RTL88WiFi/src/kext/RTL88WiFi.cpp
++++ b/driver/RTL88WiFi/src/kext/RTL88WiFi.cpp
+@@ -225,7 +225,7 @@ bool RTL88WiFi::start(IOService *provider)
+     _ieee80211->setEventDelegate(this);
+     _ieee80211->setRxDelegate(this);
+ 
+-    rtw88_force_wifi_only();
++    IOLog("RTL88WiFi: Dell 2.5 preserving hardware BT coexistence setting\n");
+ 
+     IOReturn probeRet = _ieee80211->start();
+     if (probeRet != kIOReturnSuccess) {

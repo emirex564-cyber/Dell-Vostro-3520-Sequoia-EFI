@@ -1,0 +1,18 @@
+diff --git a/RealtekBluetoothFirmware.cpp b/RealtekBluetoothFirmware.cpp
+index 9d3e181..dacddce 100644
+--- a/RealtekBluetoothFirmware.cpp
++++ b/RealtekBluetoothFirmware.cpp
+@@ -1651,6 +1651,13 @@ IOReturn RealtekBluetoothFirmware::initializeRealtekController(void)
+ 
+         LocalVersionResponse localVer;
+         err = readLocalVersion(&localVer);
++        if (pass == 0 && (err == kIOReturnNotReady || err == kIOReturnTimeout)) {
++            if (isAbortRequested()) return kIOReturnAborted;
++            IOSleep(250);
++            if (isAbortRequested()) return kIOReturnAborted;
++            IOLog("RealtekBluetoothFirmware: retrying initial controller version read once\n");
++            err = readLocalVersion(&localVer);
++        }
+         if (err != kIOReturnSuccess) {
+             IOLog("RealtekBluetoothFirmware: pass %u Read Local Version failed: 0x%08x\n", pass + 1, err);
+             return err;

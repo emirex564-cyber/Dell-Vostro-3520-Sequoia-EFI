@@ -1,0 +1,6 @@
+{
+  "OC/Kexts/RTL88WiFi.kext/Contents/Info.plist": "164bb3773ed315b17c5316fab5e7d2bf3278a96d2d386853d2bd6c56c99e99cf",
+  "OC/Kexts/RTL88WiFi.kext/Contents/MacOS/RTL88WiFi": "13ce5c6aee1060f58af9b54794e8b72e737db7c9269f29006bea652aa188bb41",
+  "OC/Kexts/RTL8821C-Dell.kext/Contents/Info.plist": "668ae964a2cca2e5b92dad4de6d84e6e6821f5268d36151a9c2c32b8f95340f5",
+  "OC/Kexts/RTL8821C-Dell.kext/Contents/MacOS/RealtekBluetoothFirmware": "9787c0b97365d2b5160c070f16b680c1da29be3ab8f67148457eb4185d4fb205"
+}

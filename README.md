@@ -9,7 +9,7 @@
 ![macOS](https://img.shields.io/badge/macOS-Sequoia_15-000000?style=for-the-badge&logo=apple&logoColor=white)
 ![Intel](https://img.shields.io/badge/Intel-Core_i5--1235U-0071C5?style=for-the-badge&logo=intel&logoColor=white)
 ![OpenCore](https://img.shields.io/badge/Bootloader-OpenCore-24292F?style=for-the-badge)
-![Status](https://img.shields.io/badge/Vostro_v2.4-HDMI_experimental-DA9325?style=for-the-badge)
+![Status](https://img.shields.io/badge/Vostro_v2.5-HDMI_experimental-DA9325?style=for-the-badge)
 
 **OpenCore for the Dell Vostro 3520 with Intel UHD 4628 graphics, Cirrus CS8409 audio and Realtek wireless hardware.**
 
@@ -19,7 +19,15 @@
 
 ---
 
-## DellPanel 2.4.1 · Full-screen game workaround
+## v2.5 · Experimental display and Realtek update
+
+[English instructions](v2.5/README.md) · [Türkçe](v2.5/README.tr.md)
+
+The EFI template pairs graphics and audio and removes the optional WhateverXe eDP blanking flag. For the experimental Realtek builds add `--drivers /path/to/v2.5/drivers` to the EFI Creator command using the complete installer package. The repository contains the patches and verified hashes. Keep a bootable recovery USB. Do not apply the older installers over v2.5.
+
+## Previous releases
+
+### DellPanel 2.4.1 · Full-screen game workaround
 
 [Download the patch and SHA-256 checksum](https://github.com/emirex564-cyber/Dell-Vostro-3520-Sequoia-EFI/releases/tag/v2.4.1) · [Source and instructions](v2.4.1/)
 
@@ -116,16 +124,16 @@ These results apply to the owner’s laptop. External display and casting suppor
 | Display brightness controls | ✅ Working |
 | Internal speakers and audio | ✅ Working |
 | Microphone | ✅ Working |
-| Wi-Fi | ✅ Working |
-| Bluetooth | ✅ Working |
+| Wi-Fi | ⚠️ Intermittent dropouts |
+| Bluetooth | ⚠️ Initial pairing works. Long sessions can end in disconnects and failed reconnection |
 | Ethernet | ✅ Working |
 | Keyboard and touchpad | ✅ Working |
 | USB connectivity | ✅ Working |
 | Battery status and power management | ✅ Working |
 | Sleep and wake | ✅ Working |
 | Internal storage | ✅ Working |
-| Full-screen video | ✅ Owner confirmed with DellPanel |
-| HDMI picture and audio | ⚠️ Previously failed. v2.4 changes await retest |
+| Full-screen video | ⚠️ Browser playback works. Games and iPhone mirroring can black out |
+| HDMI picture and audio | ⚠️ Picture works when connected before boot. Hot-plug, internal display recovery and HDMI audio remain unresolved |
 | Google Cast and AirPlay | ⚠️ Discovery tool included. Streaming awaits retest |
 
 > [!NOTE]

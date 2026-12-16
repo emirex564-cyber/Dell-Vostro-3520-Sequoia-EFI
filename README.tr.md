@@ -1,3 +1,9 @@
+## [v2.5 deneysel ekran ve Realtek güncellemesi](v2.5/README.tr.md)
+
+HDMI görüntüsü açılışta doğrulandı. Ses, kabloyu takıp çıkarma, tam ekran ve uzun süreli kablosuz bağlantı sorunları test bekliyor.
+
+## Eski sürümler
+
 ## DellPanel 2.4.1 · Tam ekran oyun yaması
 
 [Yamayı indir](https://github.com/emirex564-cyber/Dell-Vostro-3520-Sequoia-EFI/releases/tag/v2.4.1) · [Türkçe yönergeler](v2.4.1/README.tr.md)
