@@ -13,7 +13,7 @@
 
 **OpenCore for the Dell Vostro 3520 with Intel UHD 4628 graphics, Cirrus CS8409 audio and Realtek wireless hardware.**
 
-[Hardware](#hardware-specifications) · [Compatibility](#whats-working) · [Installation](#efi-preparation) · [Bluetooth stability](#bluetooth-connection-stability) · [Service recovery](#automatic-audio-and-bluetooth-service-recovery) · [Windows gaming](#windows-gaming-without-crossover) · [Downloads](https://github.com/emirex564-cyber/Dell-Vostro-3520-Sequoia-EFI/releases)
+[Hardware](#hardware-specifications) · [Compatibility](#whats-working) · [Installation](#efi-preparation) · [Fixes and FAQ](#fixes-and-faq) · [Bluetooth stability](#bluetooth-connection-stability) · [Service recovery](#automatic-audio-and-bluetooth-service-recovery) · [Windows gaming](#windows-gaming-without-crossover) · [Downloads](https://github.com/emirex564-cyber/Dell-Vostro-3520-Sequoia-EFI/releases)
 
 </div>
 
@@ -59,6 +59,47 @@ Check system services with `sudo launchctl print system/com.emirex.dell-vostro35
 From the extracted package, use `sudo bash service-helper/wifi-recovery.sh uninstall`, `bash service-helper/audio-install.sh uninstall` or `sudo bash service-helper/ota-preferences.sh enable` to remove the corresponding helper or restore recorded update preferences. Manual macOS updates remain possible; critical security/system data updates are not intentionally disabled.
 
 **Experimental:** successful CI builds do not establish hardware stability. Wi-Fi recovery can briefly interrupt connections; Bluetooth silence during continuous playback may not be detected. If no Vostro Services prerelease is visible yet, wait for a successful [Actions build](https://github.com/emirex564-cyber/Dell-Vostro-3520-Sequoia-EFI/actions). Do not substitute an older incomplete artifact.
+
+---
+
+## Fixes and FAQ
+
+The reports below apply to this repository's Dell Vostro 3520 configuration. The owner confirmed several fixes on Sequoia. Tahoe hardware results vary by component and some still need retesting.
+
+### Which installer should I use on Tahoe?
+
+Use the [All-in-One Installer 2.9 release](https://github.com/emirex564-cyber/Dell-Vostro-3520-Sequoia-EFI/releases/tag/v2.9) for the v2.8 EFI profile, EFI Creator, bundled services and RAM Auto. For a fresh install, install Sequoia, verify it starts, then update to Tahoe 26.7.4. If Tahoe already starts, skip the Sequoia step. Keep a working USB EFI and a separate backup. On an existing supported internal V12-Dell OpenCore installation, extract the full archive and run either `Install.command` or `Kur.command` without sudo. Both perform the same installation. See [EFI Creator](#efi-creator) for preparing a new EFI from a matching source.
+
+### The internal screen is black or the cursor glitches
+
+Use the matching WhateverXe V12-Dell binary and the five Intel `4628` framebuffer patches and three cursor patches from the Tahoe profile. Stock WhateverXe 0.9.0 is incompatible with these patches. The owner confirmed the internal panel reaches the Sequoia desktop. If the updated internal EFI fails to boot, start from the working USB and follow the [EFI restore instructions](v2.8/README.md).
+
+### The screen goes black in full screen, after sleep or when unplugging HDMI
+
+The bundled DellPanel helper addressed the blackout when browser playback controls disappeared on the owner's laptop. [DellPanel 2.4.1](https://github.com/emirex564-cyber/Dell-Vostro-3520-Sequoia-EFI/releases/tag/v2.4.1) is also available as a standalone workaround. Full-screen games and iPhone mirroring can still black out. Long sleep and display hand-off after HDMI unplugging need separate testing.
+
+### Internal audio is missing or Bluetooth and Wi-Fi drop out
+
+- **Speakers:** Restart after installation. If the output is still missing, run the bundled `Install-Audio.command` to apply the XeSpeakers setup for CS8409HDA. See [service recovery](#automatic-audio-and-bluetooth-service-recovery) for stopped audio and Bluetooth services.
+- **Bluetooth:** Initial pairing was confirmed, but some sessions fail to reconnect. Use the [HS10 USB map and diagnostics instructions](#bluetooth-connection-stability) for the matching Realtek `0BDA:C829` hardware. The separate [RTL8821C firmware release](https://github.com/emirex564-cyber/Dell-Vostro-3520-Sequoia-EFI/releases/tag/434343) is experimental. The Tahoe installer preserves its Bluetooth firmware and version limit.
+- **Wi-Fi:** Use the matching RTL88WiFi setup from the Tahoe profile. Connectivity under sustained use remains intermittent on some sessions. Automatic Wi-Fi cycling was removed from the current installer.
+
+### Does HDMI audio, hot-plugging or Android TV mirroring work?
+
+The owner reported HDMI video when connected before boot. HDMI audio, live hot-plugging and returning to the internal panel after unplugging remain unresolved. The current installer omits automatic HDMI routing. Use the bundled `TV-Cast.command` to check Google Cast and AirPlay discovery. Put both devices on the same local network. The macOS Screen Mirroring menu requires an AirPlay receiver. Seeing a receiver in discovery only confirms that it advertised its service.
+
+### The laptop has 8 GB of RAM or runs hot
+
+- **8 GB:** Install [RAM Auto 1.1](https://github.com/emirex564-cyber/Dell-Vostro-3520-Sequoia-EFI/releases/tag/v2.9) with `Install-RAM.command`, or use All-in-One 2.9. It starts at login and may ask inactive Apple utilities without detected windows to quit under sustained memory pressure. Use `Status-RAM.command` to check or `Remove-RAM.command` to uninstall. [RAM 1.0](https://github.com/emirex564-cyber/Dell-Vostro-3520-Sequoia-EFI/releases/tag/ram-v1.0) is available for manual selection. macOS manages swap automatically, and adding physical memory is required for 16 GB of RAM.
+- **Heat:** [Cooling Profile 1.0](https://github.com/emirex564-cyber/Dell-Vostro-3520-Sequoia-EFI/releases/tag/thermal-v1.0) enables Low Power Mode on battery and AC where macOS exposes both settings. The package can restore the prior values. Peak performance can drop. Temperature reduction and compatibility on the target Dell have yet to be verified.
+
+### How do I capture a problem as it happens?
+
+Download [System Logger 1.0](https://github.com/emirex564-cyber/Dell-Vostro-3520-Sequoia-EFI/releases/tag/logs-v1.0) and connect a writable volume named `GBOS`. The two included commands collect available macOS logs from local midnight and record live errors and performance samples. Use `Vostro-Logs-Light.command` for fewer live messages. Reproduce the issue, note the time and press Control-C before ejecting. YouTube and media matches depend on what macOS logs. Browser developer-console events need a separate capture. Review excerpts before sharing since system logs can contain personal data.
+
+### What about About This Mac or App Store sign-in?
+
+The owner reported that About This Mac started working again. There is no verified standalone fix for it in the current release. An App Store message saying the Apple Account is locked should be checked through [Apple Account recovery](https://iforgot.apple.com/). The EFI and install packages have no verified fix for account lockouts.
 
 ---
 
