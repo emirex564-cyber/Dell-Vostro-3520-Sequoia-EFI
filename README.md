@@ -13,7 +13,7 @@
 
 **OpenCore for the Dell Vostro 3520 with Intel UHD 4628 graphics, Cirrus CS8409 audio and Realtek wireless hardware.**
 
-[Hardware](#hardware-specifications) · [Compatibility](#whats-working) · [Installation](#efi-preparation) · [Fixes and FAQ](#fixes-and-faq) · [Bluetooth stability](#bluetooth-connection-stability) · [Service recovery](#automatic-audio-and-bluetooth-service-recovery) · [Windows gaming](#windows-gaming-without-crossover) · [Downloads](https://github.com/emirex564-cyber/Dell-Vostro-3520-Sequoia-EFI/releases)
+[Hardware](#hardware-specifications) · [Compatibility](#whats-working) · [Installation](#efi-creator) · [Fixes and FAQ](#fixes-and-faq) · [Bluetooth stability](#bluetooth-connection-stability) · [Service recovery](#automatic-audio-and-bluetooth-service-recovery) · [Windows gaming](#windows-gaming-without-crossover) · [Downloads](https://github.com/emirex564-cyber/Dell-Vostro-3520-Sequoia-EFI/releases)
 
 </div>
 
@@ -21,7 +21,9 @@
 
 ## Vostro All-in-One Installer 2.8
 
-**Install macOS Sequoia first, verify that it boots, then upgrade to macOS Tahoe 26.7.4.** This is the recommended path for this build. Already on Tahoe? Keep your current installation.
+> **EN** · For a fresh installation, download and install macOS Sequoia first. Verify that it boots, keep a bootable USB and an EFI backup, then upgrade to macOS Tahoe 26.7.4. If you already run Tahoe, skip the Sequoia step.
+>
+> **TR** · Yeni kurulumda önce macOS Sequoia’yı indirip kurun. Açılışı doğrulayın, çalışan bir USB ve EFI yedeği hazırlayın ve ardından macOS Tahoe 26.7.4’e yükseltin. Zaten Tahoe kullanıyorsanız Sequoia adımını atlayın.
 
 [Download the installer, EFI Creator and sanitized EFI template](https://github.com/emirex564-cyber/Dell-Vostro-3520-Sequoia-EFI/releases/tag/v2.8) · [English guide](v2.8/README.md) · [Türkçe](README.tr.md)
 

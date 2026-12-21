@@ -1,5 +1,11 @@
 # Vostro 3520 v2.5 · experimental Intel Sequoia update
 
+> **EN** · For a fresh installation, download and install macOS Sequoia first. Verify that it boots, keep a bootable USB and an EFI backup, then upgrade to macOS Tahoe 26.7.4. If you already run Tahoe, skip the Sequoia step.
+>
+> **TR** · Yeni kurulumda önce macOS Sequoia’yı indirip kurun. Açılışı doğrulayın, çalışan bir USB ve EFI yedeği hazırlayın ve ardından macOS Tahoe 26.7.4’e yükseltin. Zaten Tahoe kullanıyorsanız Sequoia adımını atlayın.
+>
+> **Legacy Sequoia package** · For Tahoe use [v2.9](https://github.com/emirex564-cyber/Dell-Vostro-3520-Sequoia-EFI/releases/tag/v2.9). **Eski Sequoia paketi** · Tahoe için v2.9’u kullanın.
+
 Use the complete installer ZIP. Keep an independently bootable USB EFI and a copy of your working EFI. Run Install.command or Kur.command once on the Dell desktop without sudo. Restart. A kernel driver regression could prevent startup. The repository source folder alone lacks the packaged binaries.
 
 The installer verifies the expected Realtek and WhateverXe binaries. It backs up config.plist and both Realtek bundles in EFI/OC/Vostro-2.5 and installs the new versions. It preserves your SMBIOS. It removes the optional WhateverXe -wex-edp-blank flag and keeps -wex-edp-keep. Check panel sleep and battery use. It leaves the WhateverXe binary intact. DellPanel now expands its faint overlay after pointer inactivity. Direct scanout may still bypass it.

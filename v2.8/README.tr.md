@@ -1,6 +1,8 @@
 # Dell Vostro 3520 · Intel · v2.8
 
-**Önce macOS Sequoia’yı indirip kurun. Açılışı doğruladıktan sonra macOS Tahoe 26.7.4’e yükseltin.** Bu proje için önerilen sıradır. Zaten Tahoe kullanıyorsanız Sequoia’yı yeniden kurmayın. Önce çalışır bir USB EFI ve ayrı yedek hazırlayın.
+> **TR** · Yeni kurulumda önce macOS Sequoia’yı indirip kurun. Açılışı doğrulayın, çalışan bir USB ve EFI yedeği hazırlayın ve ardından macOS Tahoe 26.7.4’e yükseltin. Zaten Tahoe kullanıyorsanız Sequoia adımını atlayın.
+>
+> **EN** · For a fresh installation, download and install macOS Sequoia first. Verify that it boots, keep a bootable USB and an EFI backup, then upgrade to macOS Tahoe 26.7.4. If you already run Tahoe, skip the Sequoia step.
 
 - EFI-Creator klasöründe temiz EFI şablonu bulunur. Eşleşen V12-Dell kaynak EFI ile bu klasörde `python3 efi_creator.py /kaynak/EFI ~/Desktop/Vostro28/EFI` çalıştırın. Üretilen kimlikleri paylaşmayın. Üçüncü taraf EFI ikili dosyaları pakette yoktur.
 - Mevcut dahili V12-Dell OpenCore kurulumu için tam ZIP’i çıkarın. Install.command veya Kur.command dosyalarından birini çalıştırın ve yeniden başlatın. Kurucu mevcut kimlikleri korur. Sıfırdan önyükleyici kurmaz.

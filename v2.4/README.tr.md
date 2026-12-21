@@ -1,5 +1,11 @@
 # Vostro All-in-one Installer v2.4 • Intel Sequoia • Deneysel HDMI desteği
 
+> **TR** · Yeni kurulumda önce macOS Sequoia’yı indirip kurun. Açılışı doğrulayın, çalışan bir USB ve EFI yedeği hazırlayın ve ardından macOS Tahoe 26.7.4’e yükseltin. Zaten Tahoe kullanıyorsanız Sequoia adımını atlayın.
+>
+> **EN** · For a fresh installation, download and install macOS Sequoia first. Verify that it boots, keep a bootable USB and an EFI backup, then upgrade to macOS Tahoe 26.7.4. If you already run Tahoe, skip the Sequoia step.
+>
+> **Legacy Sequoia package** · For Tahoe use [v2.9](https://github.com/emirex564-cyber/Dell-Vostro-3520-Sequoia-EFI/releases/tag/v2.9). **Eski Sequoia paketi** · Tahoe için v2.9’u kullanın.
+
 1. Çalışan USB OpenCore kopyanızı hazır tutun. Arşivin tamamını çıkartın. Dell'in Sequoia masaüstünde Install.command veya Kur.command dosyalarından yalnızca birini açın. Terminal sorarsa yönetici parolanızı girin. Kurulum mevcut dahili EFI/OC/config.plist içinde Intel grafik ve ses denetleyicisine aynı hda-gfx değerini ekler. Önceki dosya EFI/OC/Vostro-HDMI-2.3/before içindedir. Restore-HDMI.command bu değişikliği ve HDMI kullanıcı yardımcısını kaldırır. Arada yapılandırma değişmişse geri alma dosyanın üzerine yazmaz.
 2. TV'yi açın, doğru HDMI girişini seçin ve kablo takılıyken Dell'i yeniden başlatın. HDMI-Detect.command Intel framebuffer sürücüsüne yeniden algılama isteği yollar. HDMI-Status.command masaüstüne rapor bırakır. Görüntü karanlıksa ve bir harici ekran algılanmışsa HDMI-1080p.command ile genişletilmiş ekranda 1920×1080 59,94/60 Hz deneyin. Mod listede olmalı. Yansıtma için Sistem Ayarları > Ekranlar bölümünde TV'yi seçin.
 3. Oturumda çalışan yardımcı, CoreAudio'da tek bir aktif HDMI ses aygıtı belirdiğinde onu varsayılan çıkış yapar. Sonradan elle yapılan seçime saygı duyar. Harici ekran sayısı sanal ekranları da içerebilir. Sistemin bildirmediği bir kablo veya ses aygıtı için fiziksel durum belirsizdir. CS8409HDA dahili ses sürücüsüdür. Bu sürüm yeni bir Intel HDMI codec sürücüsü içermez. DVI modunda ses taşınmaz.

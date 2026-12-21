@@ -1,5 +1,11 @@
 # Vostro 3520 v2.5 · Intel Sequoia deneme sürümü
 
+> **TR** · Yeni kurulumda önce macOS Sequoia’yı indirip kurun. Açılışı doğrulayın, çalışan bir USB ve EFI yedeği hazırlayın ve ardından macOS Tahoe 26.7.4’e yükseltin. Zaten Tahoe kullanıyorsanız Sequoia adımını atlayın.
+>
+> **EN** · For a fresh installation, download and install macOS Sequoia first. Verify that it boots, keep a bootable USB and an EFI backup, then upgrade to macOS Tahoe 26.7.4. If you already run Tahoe, skip the Sequoia step.
+>
+> **Legacy Sequoia package** · For Tahoe use [v2.9](https://github.com/emirex564-cyber/Dell-Vostro-3520-Sequoia-EFI/releases/tag/v2.9). **Eski Sequoia paketi** · Tahoe için v2.9’u kullanın.
+
 Önce çalıştığını bildiğin bir USB EFI ve dahili EFI yedeği hazırla. Sürücü değişikliği açılışı etkileyebilir. Tam ZIP’i çıkarıp Dell masaüstünde Install.command veya Kur.command dosyalarından birini çalıştır ve yeniden başlat. GitHub kaynak klasörü tek başına kurulum paketi değildir.
 
 Kurucu, desteklediği sürümleri denetler. Dahili EFI/OC/Vostro-2.5 klasörüne config.plist ile iki Realtek sürücüsünü yedekler. WhateverXe’nin -wex-edp-blank ayarını kaldırır, -wex-edp-keep kalır. WhateverXe ikili dosyası değişmez. DellPanel fare hareketsizken saydam katmanı genişletir. Pil tüketimi artabilir. Uyku ve kapak davranışını kontrol et.
